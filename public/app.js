@@ -662,6 +662,9 @@ function setUpTransfer(root) {
       const report = await storage.importBuilds(await picked.text());
       await refreshBuilds();
       render();
+      // render() replaced the garage, Import button included. Put keyboard focus back on the
+      // new one, so you don't land at the top of the page after every import.
+      $('[data-act="import-builds"]')?.focus();
       toast(importSummary(report), !report.added && report.skipped.length > 0);
     } catch (err) {
       toast(err.message, true);

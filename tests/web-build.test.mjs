@@ -191,6 +191,15 @@ test('the web edition has no Matsumi wording; the local edition keeps it', async
   assert.match(local, /timeLabel: 'Matsumi'/);
 });
 
+test('after an import redraws the garage, keyboard focus goes back to the Import button', async () => {
+  const app = (await fs.readFile(path.join(ROOT, 'public', 'app.js'), 'utf8')).replace(/\r\n/g, '\n');
+  const handler = app.slice(app.indexOf("file.addEventListener('change'"), app.indexOf('// ---------- method page'));
+  assert.ok(handler.length > 0);
+  const rendered = handler.indexOf('render();');
+  assert.ok(rendered > 0, 'the import redraws the garage');
+  assert.ok(handler.indexOf(`$('[data-act="import-builds"]')?.focus();`) > rendered, 'and then refocuses Import');
+});
+
 test('the local edition still serves its own (unchanged) page', async () => {
   const html = await fs.readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
   assert.match(html, /LOCAL ONLY/);
