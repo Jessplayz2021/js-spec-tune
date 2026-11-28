@@ -6,7 +6,7 @@
 // Differences from the local edition:
 //   - Saved builds live in this browser's localStorage, with Export/Import to move them.
 //   - No Matsumi car suggestions: that reads a file on your PC, and a website can't (and
-//     shouldn't) do that.
+//     shouldn't) do that. So the linked time is just a "lap time" note here.
 
 import { createBrowserStorage } from './lib/storage-browser.mjs';
 
@@ -16,6 +16,8 @@ export const edition = {
   loadMatsumiCars: null,
   text: {
     noMatsumi: 'Type any name.',
+    timeField: 'LAP TIME',
+    timeLabel: 'Lap time',
     savedTo: 'Saved in',
     deleteWarning: "This can't be undone. (Export your builds now and then to keep a backup.)",
     unreachable: (message) => `Tune couldn't start: ${message}`,

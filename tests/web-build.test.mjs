@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { exportText, normaliseBuild } from '../lib/builds.mjs';
 import { buildSite, swapBlock, siteAddress, cspHash, localRefsOf, importsOf, CSP } from '../scripts/build-web.mjs';
 import { createPreviewServer, resolveInside } from '../scripts/preview-web.mjs';
 
@@ -160,6 +161,34 @@ test('build: refuses bad settings and broken templates', async (t) => {
   assert.equal(swapBlock('<a>\n  <!-- edition:x note -->\n  old\n  <!-- /edition:x -->\n</a>', 'x', '  new\n'), '<a>\n  new\n</a>');
   const out = await tmp(t);
   assert.ok((await buildSite({ out })).files.length > 0);
+});
+
+test('the web edition has no Matsumi wording; the local edition keeps it', async (t) => {
+  const out = await tmp(t);
+  await buildSite({ out });
+  // Load the edition exactly as the site ships it (edition.js next to lib/).
+  await fs.writeFile(path.join(out, 'package.json'), '{ "type": "module" }');
+  const { edition } = await import(pathToFileURL(path.join(out, 'edition.js')).href);
+  for (const [key, value] of Object.entries(edition.text)) {
+    assert.doesNotMatch(typeof value === 'function' ? value('x') : value, /matsumi/i, `web text.${key}`);
+  }
+  assert.equal(edition.loadMatsumiCars, null);
+
+  const CAR = { name: 'Golf R', weight: 1500, frontPct: 60, powerHp: 315, drivetrain: 'AWD', piClass: 'A' };
+  const { build } = normaliseBuild({ name: 'Golf', car: CAR, style: 'js', feels: [], linkedTime: '1:23.456' });
+  const web = exportText(build, { timeLabel: edition.text.timeLabel });
+  assert.doesNotMatch(web, /matsumi/i);
+  assert.match(web, /^Lap time   1:23\.456$/m, 'lined up with the other labels');
+  assert.match(exportText(build), /^Matsumi    1:23\.456$/m, 'the local edition\'s sheet is unchanged');
+
+  // app.js takes the garage card's and the save box's words from the edition, not hard-coded.
+  const app = await read(out, 'app.js');
+  assert.match(app, /edition\.text\.timeLabel/);
+  assert.match(app, /\[data-slot="time-field"\]'\)\.textContent = edition\.text\.timeField/);
+  assert.match(await read(out, 'index.html'), /<span data-slot="time-field">/);
+  const local = await fs.readFile(path.join(ROOT, 'public', 'edition.js'), 'utf8');
+  assert.match(local, /timeField: 'LINKED MATSUMI TIME'/);
+  assert.match(local, /timeLabel: 'Matsumi'/);
 });
 
 test('the local edition still serves its own (unchanged) page', async () => {

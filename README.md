@@ -35,7 +35,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 | Phone access | Any browser | Over your own Tailscale tailnet (optional) |
 | Network | Static files from GitHub Pages; the page itself never sends anything anywhere | None at all: it only listens on `127.0.0.1` |
 
-**Why no Matsumi in the web edition?** Matsumi suggestions read a `runs.json` file from your PC. A website can't read files on your computer (browsers rightly stop that), and putting anyone's lap-time board on the public site would publish their data. So the web edition hides the feature, and the build script never copies `lib/matsumi.mjs` or any data. The "linked Matsumi time" box when you save a build is just a note and still works.
+**Why no Matsumi in the web edition?** Matsumi suggestions read a `runs.json` file from your PC. A website can't read files on your computer (browsers rightly stop that), and putting anyone's lap-time board on the public site would publish their data. So the web edition hides the feature, and the build script never copies `lib/matsumi.mjs` or any data. The optional time you can attach when you save a build is just a note, so it still works: the website calls it a **lap time** (in the save box, on the build card and in the text export) rather than a Matsumi time.
 
 **Things to know about browser storage.** Builds saved on the website stay in that one browser on that one device. Clearing your browsing data for the site deletes them, and a private window forgets them when it closes. Use **Export builds** now and then as a backup, and **Import builds** to move them to another browser. Import accepts an export file, or a `data/builds.json` from the local edition, so you can move from one edition to the other. If a browser blocks storage completely, the calculator still works and Tune tells you why saving is off.
 
@@ -55,7 +55,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 | Page | What it does |
 |---|---|
 | **Tune a car** | **Left:** the car (name, weight, front weight %, power, optional torque, drivetrain, PI class, use), the parts (tyre compound, optional tyre widths, adjustable aero, optional aspiration, stock final drive) and the **slider ranges** from the car's tuning screen. **Middle:** the tune in the game's menu order (tyres → gearing → alignment → anti-roll bars → springs → damping → aero → brakes → differential). Each value shows a "try" window, where it sits on the slider, and why it's set that way. **Right:** the style picker, with an explanation of its bias, and the Track feel buttons. |
-| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked Matsumi time. Load, duplicate, copy out as text, or delete. On the website, **Export builds** and **Import builds** are here too. |
+| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked time (Matsumi time locally, lap time on the website). Load, duplicate, copy out as text, or delete. On the website, **Export builds** and **Import builds** are here too. |
 | **How it works** | The formulas, the style biases and what every Track feel button changes. |
 
 ![Track feel: two fixes applied, changed values listed with their old and new numbers](docs/screenshots/track-feel.png)
@@ -64,7 +64,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Units:** one toggle switches between kg · bar · kgf/mm · cm · kgf and lb · psi · lb/in · in · lb, matching the game's setting. Switching converts the numbers you've already typed.
 - **Track feel:** *Understeer on entry*, *Understeer on exit*, *Oversteer on entry*, *Oversteer on exit*, *Bouncy over bumps*, *Won't put power down* and *Twitchy at high speed*. Each click applies a documented fix on top of the current tune. Changed values light up with their old value, and the log lists every change. You can undo the last fix or clear them all.
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
-- **Save build:** saves a build with a name, an optional linked Matsumi time (e.g. `2:19.990`) and notes. Builds you load can be updated in place or saved as a new build.
+- **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 
 Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count.
 

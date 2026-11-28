@@ -16,7 +16,9 @@
 //                        importBuilds(text) -> { added, duplicates, skipped }
 //                      Errors are thrown as Error objects with a message fit to show you.
 //   loadMatsumiCars    () -> { available, cars }, or null when the edition has no Matsumi.
-//   text               the few sentences that differ.
+//   text               the few sentences that differ. timeField and timeLabel name the
+//                      optional linked lap time a build can carry (save box, garage card and
+//                      text export).
 
 import { createApiStorage, apiRequest } from './lib/storage-api.mjs';
 
@@ -26,6 +28,8 @@ export const edition = {
   loadMatsumiCars: () => apiRequest('/api/matsumi/cars'),
   text: {
     noMatsumi: 'Type any name. (No Matsumi board found to pick from.)',
+    timeField: 'LINKED MATSUMI TIME',
+    timeLabel: 'Matsumi',
     savedTo: 'Saved to',
     deleteWarning: "This can't be undone (a daily backup is kept in data/backups).",
     unreachable: (message) => `Couldn't reach the Tune server: ${message}. Is START-TUNE.bat still running?`,

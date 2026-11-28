@@ -494,7 +494,7 @@ let exportCurrent = null;
 function openExport(build) {
   if (!build) { toast('Nothing to export yet.', true); return; }
   exportCurrent = build;
-  $('#export-text').textContent = exportText(build);
+  $('#export-text').textContent = exportText(build, { timeLabel: edition.text.timeLabel });
   $('#export-dialog').showModal();
 }
 
@@ -587,7 +587,7 @@ function buildCard(b) {
       h('div', {}, h('span', { text: 'FINAL' }), h('b', { text: val('gearing.final') })),
       h('div', {}, h('span', { text: 'ACCEL' }), h('b', { text: val(accel) })),
       h('div', {}, h('span', { text: 'TYRES F' }), h('b', { text: val('tyres.front') }))),
-    b.linkedTime ? h('div', { class: 'build-time' }, icon('clock'), 'Matsumi', h('b', { text: b.linkedTime })) : null,
+    b.linkedTime ? h('div', { class: 'build-time' }, icon('clock'), edition.text.timeLabel, h('b', { text: b.linkedTime })) : null,
     b.notes ? h('p', { class: 'build-notes', text: b.notes }) : null,
     h('div', { class: 'build-actions' },
       h('button', { class: 'action-btn', type: 'button', onclick: () => loadBuild(b), 'aria-label': `Load ${name}` }, icon('open'), 'Load'),
@@ -680,6 +680,9 @@ function renderMethod(root) {
 }
 
 // ---------- boot ----------
+
+// The save box is not a template, so its one edition-specific label is set once here.
+$('[data-slot="time-field"]').textContent = edition.text.timeField;
 
 // The skip link jumps to the page content without changing the #hash (which picks the page).
 $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#view').focus(); });
