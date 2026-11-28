@@ -10,3 +10,5 @@ node_modules/
 *.log
 *.tmp
 .DS_Store
+# The built web edition (npm run build:web). GitHub Actions builds it fresh on every deploy.
+site/
