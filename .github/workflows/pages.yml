@@ -1,0 +1,66 @@
+# Builds the web edition and publishes it to GitHub Pages (https://tune.jsspec.uk).
+#
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+# One-time setup in the repo: Settings > Pages > Source: "GitHub Actions".
+#
+# Two jobs, so the job that can publish never runs our code:
+#   build   checks out the code, runs the tests, builds site/ and uploads it as an artifact.
+#   deploy  takes that artifact and publishes it. It needs a short-lived token (id-token) that
+#           proves to GitHub Pages this workflow made the artifact.
+
+name: Deploy web edition
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: the default token can only read the repo...
+permissions:
+  contents: read
+
+# ...and only one deployment runs at a time. A newer push waits for the current deploy rather
+# than cancelling it halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false # nothing later needs to push, so don't keep the token on disk
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the web edition into site/
+        run: npm run build:web
+
+      - name: Upload site/ for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Only these two permissions, and only in this job.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
