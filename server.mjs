@@ -25,8 +25,11 @@ const STATIC = {
   '/app.css': ['public/app.css', 'text/css; charset=utf-8'],
   '/app.js': ['public/app.js', JS],
   '/favicon.svg': ['public/favicon.svg', 'image/svg+xml'],
+  '/edition.js': ['public/edition.js', JS], // the local edition: builds are saved through this server
   '/lib/tune.mjs': ['lib/tune.mjs', JS],
   '/lib/builds.mjs': ['lib/builds.mjs', JS],
+  '/lib/transfer.mjs': ['lib/transfer.mjs', JS],
+  '/lib/storage-api.mjs': ['lib/storage-api.mjs', JS],
 };
 
 const SECURITY_HEADERS = {

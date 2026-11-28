@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0e1113" />
+  <!-- edition:head - npm run build:web swaps this block for site-assets/head.html (CSP, title, social cards). -->
   <meta name="description" content="JS SPEC TUNE - personal car tuning calculator." />
   <title>JS SPEC // TUNE</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="stylesheet" href="/app.css" />
-  <script type="module" src="/app.js"></script>
+  <!-- /edition:head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e1113" />
+  <!-- Relative paths, so the same page works at http://127.0.0.1:4181/ and https://tune.jsspec.uk/. -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="app.css" />
+  <script type="module" src="app.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#view">Skip to content</a>
 <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h11l3 5h2v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M6 12h13"/></symbol>
@@ -22,6 +26,7 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m-5 5 5-5 5 5M5 20h14"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
@@ -46,10 +51,12 @@
     <nav class="nav" aria-label="Reference">
       <a class="nav-item" href="#method" data-view="method"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>How it works</span></a>
     </nav>
+    <!-- edition:sidebar -->
     <div class="sidebar-bottom">
       <div class="side-head"><span class="pip small"></span>LOCAL ONLY<span class="side-version">v1.0</span></div>
       <small>Your builds stay on this PC.</small>
     </div>
+    <!-- /edition:sidebar -->
   </aside>
 
   <div class="main-area">
@@ -63,7 +70,9 @@
     <main class="content" id="view" tabindex="-1">
       <div class="loading"><span class="spinner"></span>Warming the tyres…</div>
     </main>
+    <!-- edition:footer -->
     <footer class="footer"><span>JS SPEC <b>//</b> TUNE · FRONT GRIP. REAR PROBLEMS.</span><span><span class="pip small"></span>jsspec.uk</span></footer>
+    <!-- /edition:footer -->
   </div>
 </div>
 
@@ -215,10 +224,19 @@
       <h1>The <span>garage</span>.</h1>
       <p>Every build you've saved, newest first. Load one to keep tuning, duplicate it to try a variation, or copy it out as text in the game's menu order.</p>
     </div>
-    <label class="search wide"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="build-search" placeholder="Search builds…" aria-label="Search builds" /></label>
+    <div class="builds-tools">
+      <label class="search wide"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="build-search" placeholder="Search builds…" aria-label="Search builds" /></label>
+      <!-- Shown only when the storage can export and import (the web edition). -->
+      <div class="transfer" id="transfer" role="group" aria-label="Back up or move your builds" hidden>
+        <button class="ghost-btn" type="button" data-act="export-builds"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Export builds</button>
+        <button class="ghost-btn" type="button" data-act="import-builds"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>Import builds</button>
+        <input type="file" id="import-file" accept=".json,application/json" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+      </div>
+    </div>
   </div>
+  <div id="storage-problem" role="alert"></div>
   <div class="build-grid" id="build-list"></div>
-  <p class="path-line">Saved to <span class="path" id="data-file"></span></p>
+  <p class="path-line"><span data-slot="saved-to">Saved to</span> <span class="path" id="data-file"></span></p>
 </template>
 
 <template id="tpl-method">
@@ -304,7 +322,7 @@
         <input name="name" id="save-name" maxlength="120" placeholder="e.g. Giulia QV · S1 JS" />
       </label>
       <label class="field span-2">
-        <span>LINKED MATSUMI TIME <em>optional</em></span>
+        <span><span data-slot="time-field">LINKED MATSUMI TIME</span> <em>optional</em></span>
         <input name="linkedTime" maxlength="40" class="mono" placeholder="2:19.990" />
         <small>Just a note, so you know which tune ran which time.</small>
       </label>

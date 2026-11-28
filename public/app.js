@@ -1,11 +1,19 @@
 // JS SPEC // TUNE - browser app. No framework, no build step.
 // Everything is built with createElement/textContent. There is no innerHTML anywhere, so
 // nothing you type (car names, notes, Matsumi data) can ever be read as markup.
+//
+// Imports are relative, so the page works from any folder: http://127.0.0.1:4181/ (local
+// edition) or https://tune.jsspec.uk/ (web edition, a static copy built into site/).
 import {
   CLASSES, COMPOUNDS, USES, ASPIRATIONS, AERO_OPTIONS, STYLES, FEELS, UNITS, RANGE_KEYS, CAR_DEFAULTS, TO_IMPERIAL,
   defaultRanges, convertRanges, tuneFor, formatValue,
-} from '/lib/tune.mjs';
-import { exportText } from '/lib/builds.mjs';
+} from './lib/tune.mjs';
+import { exportText } from './lib/builds.mjs';
+import { MAX_IMPORT_BYTES, importSummary } from './lib/transfer.mjs';
+// Local or web edition: where builds are saved, and the few things that differ.
+import { edition } from './edition.js';
+
+const { storage } = edition;
 
 // ---------- state ----------
 
@@ -23,7 +31,8 @@ const state = {
   error: null,
   highlight: new Map(), // key -> previous value text, for the latest feel fix
   builds: [],
-  dataFile: '',
+  where: '', // where the builds are saved, in words
+  storageProblem: '', // a message from storage (blocked, damaged...), shown in the garage
   matsumi: { available: false, cars: [] },
   buildsQ: '',
 };
@@ -69,14 +78,14 @@ function icon(id) {
 
 const fromTemplate = (id) => $(`#${id}`).content.cloneNode(true);
 
-async function api(path, { method = 'GET', body } = {}) {
-  const headers = {};
-  if (method !== 'GET') headers['x-tune'] = '1';
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-  return data;
+/** Save text as a file through a temporary link. (No network: the file is made in the page.) */
+function downloadFile(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = h('a', { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 let toastTimer;
@@ -236,7 +245,7 @@ function buildMatsumiList(root) {
   hint.className = '';
   hint.textContent = m.available
     ? `${m.cars.length} car${m.cars.length === 1 ? '' : 's'} from your Matsumi board. Picking one fills its class and drivetrain.`
-    : 'Type any name. (No Matsumi board found to pick from.)';
+    : edition.text.noMatsumi;
 }
 
 function setRadio(form, name, value) {
@@ -464,9 +473,7 @@ $('#save-form').addEventListener('submit', async (e) => {
   const buttons = $$('button[type=submit]', form);
   buttons.forEach((b) => { b.disabled = true; });
   try {
-    const { build } = mode === 'update'
-      ? await api(`/api/builds/${encodeURIComponent(state.loadedId)}`, { method: 'PUT', body })
-      : await api('/api/builds', { method: 'POST', body });
+    const build = mode === 'update' ? await storage.update(state.loadedId, body) : await storage.add(body);
     state.loadedId = build.id;
     state.meta.name = build.name;
     await refreshBuilds();
@@ -487,7 +494,7 @@ let exportCurrent = null;
 function openExport(build) {
   if (!build) { toast('Nothing to export yet.', true); return; }
   exportCurrent = build;
-  $('#export-text').textContent = exportText(build);
+  $('#export-text').textContent = exportText(build, { timeLabel: edition.text.timeLabel });
   $('#export-dialog').showModal();
 }
 
@@ -506,14 +513,8 @@ $('#export-copy').addEventListener('click', async () => {
 });
 
 $('#export-download').addEventListener('click', () => {
-  const text = $('#export-text').textContent;
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const name = String(exportCurrent?.name ?? 'build').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'build';
-  const a = h('a', { href: url, download: `tune-${name}.txt` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(`tune-${name}.txt`, $('#export-text').textContent, 'text/plain;charset=utf-8');
 });
 
 for (const dlg of $$('dialog')) {
@@ -525,15 +526,22 @@ for (const dlg of $$('dialog')) {
 // ---------- builds page ----------
 
 async function refreshBuilds() {
-  const { builds, dataFile } = await api('/api/builds');
+  const { builds, where, problem } = await storage.list();
   state.builds = builds;
-  state.dataFile = dataFile;
+  state.where = where;
+  // A storage problem stays on show for the rest of the visit, even once it is dealt with.
+  if (problem) state.storageProblem = problem;
 }
 
 function renderBuilds(root) {
   root.replaceChildren(fromTemplate('tpl-builds'));
   $('[data-slot="count"]', root).textContent = `${state.builds.length} BUILD${state.builds.length === 1 ? '' : 'S'}`;
-  $('#data-file', root).textContent = state.dataFile;
+  $('[data-slot="saved-to"]', root).textContent = edition.text.savedTo;
+  $('#data-file', root).textContent = state.where;
+  if (state.storageProblem) {
+    $('#storage-problem', root).replaceChildren(h('div', { class: 'form-error' }, icon('alert'), h('span', { text: state.storageProblem })));
+  }
+  if (storage.canTransfer) setUpTransfer(root);
   const search = $('#build-search', root);
   search.value = state.buildsQ;
   search.addEventListener('input', () => { state.buildsQ = search.value; fillBuilds(); });
@@ -579,7 +587,7 @@ function buildCard(b) {
       h('div', {}, h('span', { text: 'FINAL' }), h('b', { text: val('gearing.final') })),
       h('div', {}, h('span', { text: 'ACCEL' }), h('b', { text: val(accel) })),
       h('div', {}, h('span', { text: 'TYRES F' }), h('b', { text: val('tyres.front') }))),
-    b.linkedTime ? h('div', { class: 'build-time' }, icon('clock'), 'Matsumi', h('b', { text: b.linkedTime })) : null,
+    b.linkedTime ? h('div', { class: 'build-time' }, icon('clock'), edition.text.timeLabel, h('b', { text: b.linkedTime })) : null,
     b.notes ? h('p', { class: 'build-notes', text: b.notes }) : null,
     h('div', { class: 'build-actions' },
       h('button', { class: 'action-btn', type: 'button', onclick: () => loadBuild(b), 'aria-label': `Load ${name}` }, icon('open'), 'Load'),
@@ -608,7 +616,7 @@ function loadBuild(b) {
 
 async function duplicateBuild(b) {
   try {
-    const { build } = await api(`/api/builds/${encodeURIComponent(b.id)}/duplicate`, { method: 'POST' });
+    const build = await storage.duplicate(b.id);
     await refreshBuilds();
     render();
     toast(`Made "${build.name}".`);
@@ -618,9 +626,9 @@ async function duplicateBuild(b) {
 }
 
 async function deleteBuild(b) {
-  if (!confirm(`Delete "${b.name}"? This can't be undone (a daily backup is kept in data/backups).`)) return;
+  if (!confirm(`Delete "${b.name}"? ${edition.text.deleteWarning}`)) return;
   try {
-    await api(`/api/builds/${encodeURIComponent(b.id)}`, { method: 'DELETE' });
+    await storage.remove(b.id);
     if (state.loadedId === b.id) { state.loadedId = null; saveDraft(); }
     await refreshBuilds();
     render();
@@ -628,6 +636,40 @@ async function deleteBuild(b) {
   } catch (err) {
     toast(err.message, true);
   }
+}
+
+// Export / Import (only for storage that offers it: the web edition).
+function setUpTransfer(root) {
+  const file = $('#import-file', root);
+  $('#transfer', root).hidden = false;
+  $('[data-act="export-builds"]', root).addEventListener('click', async () => {
+    try {
+      const { filename, text } = await storage.exportBuilds();
+      downloadFile(filename, text, 'application/json');
+      toast(`Exported ${state.builds.length} build${state.builds.length === 1 ? '' : 's'} to ${filename}.`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+  $('[data-act="import-builds"]', root).addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const picked = file.files?.[0];
+    file.value = ''; // so picking the same file again still fires 'change'
+    if (!picked) return;
+    // Check the size before reading anything: an import file is untrusted.
+    if (picked.size > MAX_IMPORT_BYTES) { toast(`That file is too big to import (${MAX_IMPORT_BYTES / 1024 / 1024} MB max).`, true); return; }
+    try {
+      const report = await storage.importBuilds(await picked.text());
+      await refreshBuilds();
+      render();
+      // render() replaced the garage, Import button included. Put keyboard focus back on the
+      // new one, so you don't land at the top of the page after every import.
+      $('[data-act="import-builds"]')?.focus();
+      toast(importSummary(report), !report.added && report.skipped.length > 0);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
 }
 
 // ---------- method page ----------
@@ -642,16 +684,24 @@ function renderMethod(root) {
 
 // ---------- boot ----------
 
+// The save box is not a template, so its one edition-specific label is set once here.
+$('[data-slot="time-field"]').textContent = edition.text.timeField;
+
+// The skip link jumps to the page content without changing the #hash (which picks the page).
+$('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#view').focus(); });
+
 (async () => {
   loadDraft();
   recompute();
+  const noMatsumi = { available: false, cars: [] };
   try {
-    const [, matsumi] = await Promise.all([refreshBuilds(), api('/api/matsumi/cars').catch(() => ({ available: false, cars: [] }))]);
+    const [, matsumi] = await Promise.all([refreshBuilds(), edition.loadMatsumiCars ? edition.loadMatsumiCars().catch(() => noMatsumi) : noMatsumi]);
     state.matsumi = matsumi;
     if (state.loadedId && !state.builds.some((b) => b.id === state.loadedId)) state.loadedId = null;
     render();
+    if (state.storageProblem) toast(state.storageProblem, true);
   } catch (err) {
-    $('#view').replaceChildren(h('div', { class: 'form-error' }, icon('alert'), h('span', { text: `Couldn't reach the Tune server: ${err.message}. Is START-TUNE.bat still running?` })));
+    $('#view').replaceChildren(h('div', { class: 'form-error' }, icon('alert'), h('span', { text: edition.text.unreachable(err.message) })));
   }
 })();
 

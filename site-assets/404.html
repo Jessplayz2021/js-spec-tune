@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- GitHub Pages shows this page for any address that doesn't exist, at that address. So the
+       page can't rely on relative links: it uses paths from the site root (/), and its styles are
+       inline. The CSP allows exactly the one style block below by its SHA-256 hash, which
+       scripts/build-web.mjs works out. There is no script at all. -->
+  <meta http-equiv="Content-Security-Policy" content="{{CSP_404}}" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0e1113" />
+  <title>Page not found · JS SPEC // TUNE</title>
+  <link rel="icon" type="image/svg+xml" href="{{SITE_PATH}}favicon.svg" />
+<style>
+  :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin: 0; min-height: 100%; background: #0e1113; color: #f4f3f2; }
+  body { display: grid; place-items: center; min-height: 100vh; padding: 24px 16px; box-sizing: border-box; }
+  main { max-width: 520px; }
+  .kicker { display: flex; align-items: center; gap: 11px; font-weight: 780; letter-spacing: 0.18em; color: #c2b3b1; font-size: 11px; margin: 0 0 14px; }
+  .kicker::before { content: ""; width: 23px; height: 3px; border-radius: 2px; background: #f07872; }
+  h1 { font-size: clamp(26px, 7vw, 36px); line-height: 1.12; letter-spacing: -0.035em; margin: 0 0 10px; }
+  h1 span { color: #f07872; }
+  p { color: #9ba1a5; line-height: 1.5; margin: 0 0 22px; }
+  a { display: inline-block; background: #f07872; color: #2a0d0c; font-weight: 700; text-decoration: none; padding: 11px 16px; border-radius: 7px; }
+  a:hover { background: #ff9a94; }
+  a:focus-visible { outline: 2px solid #f4f3f2; outline-offset: 3px; }
+</style>
+</head>
+<body>
+  <main>
+    <p class="kicker">404 · WRONG TURN</p>
+    <h1>That page isn't on the <span>track</span>.</h1>
+    <p>JS SPEC // TUNE is a single page. The calculator, your saved builds and the formulas are all there.</p>
+    <a href="{{SITE_PATH}}">Open the calculator</a>
+  </main>
+</body>
+</html>

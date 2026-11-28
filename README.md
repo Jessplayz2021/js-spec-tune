@@ -2,7 +2,9 @@
 
 > Front grip. Rear problems.
 
-A local tuning calculator for Forza-style racing games. Put in the car's numbers and it gives you a starting tune in the game's menu order. Every value comes with a range to try and a one-line reason. It has three styles (JS Spec, Balanced, Stable), Track feel buttons that fix what you felt on track, and a garage of saved builds you can copy out as text. It's part of **JS Spec**, a family of small local apps by [Jessplayz2021](https://github.com/Jessplayz2021). It can borrow car names from a JS SPEC // MATSUMI lap-time board if you have one, and needs only plain Node: no npm install, no account, and your data stays on your PC.
+**Use it online: https://tune.jsspec.uk** (nothing to install, your builds stay in your browser). Or run it on your own PC, below.
+
+A tuning calculator for Forza-style racing games. Put in the car's numbers and it gives you a starting tune in the game's menu order. Every value comes with a range to try and a one-line reason. It has three styles (JS Spec, Balanced, Stable), Track feel buttons that fix what you felt on track, and a garage of saved builds you can copy out as text. It's part of **JS Spec**, a family of small apps by [Jessplayz2021](https://github.com/Jessplayz2021). The local edition can borrow car names from a JS SPEC // MATSUMI lap-time board if you have one, and needs only plain Node: no npm install, no account, and your data stays on your PC.
 
 **These are starting points, not answers.** The numbers come from well-known community rules of thumb. They get you to a sensible base quickly. Then you drive it and refine it on track.
 
@@ -15,9 +17,29 @@ A local tuning calculator for Forza-style racing games. Put in the car's numbers
 - Three styles (JS Spec, Balanced, Stable) and seven Track feel fixes you can stack and undo.
 - Metric or imperial, matching the game's setting.
 - A garage of saved builds: load, duplicate, copy out as text or download as `.txt`.
-- Optional car-name suggestions from a Matsumi board (read-only).
-- Works at phone width, with optional private remote access over Tailscale.
-- Plain Node, no dependencies, no build step, no telemetry.
+- Two editions from one codebase: a **website** (builds in your browser, with Export/Import) and a **local app** (builds in a file on your PC).
+- Optional car-name suggestions from a Matsumi board (read-only, local edition only).
+- Works at phone width and with the keyboard, with optional private remote access over Tailscale.
+- Plain Node, no dependencies, no telemetry. The local app has no build step; the website is the same files copied by `npm run build:web`.
+
+## Web edition vs local edition
+
+The calculator is the same in both: the same page, the same `lib/tune.mjs` maths, the same look. What differs is where your saved builds live.
+
+| | **Web edition** ([tune.jsspec.uk](https://tune.jsspec.uk)) | **Local edition** (`node server.mjs`) |
+|---|---|---|
+| Install | Nothing. Open the page. | Node 22+, then `npm start` |
+| Saved builds | In this browser's `localStorage`, on this device only | `data/builds.json` on your PC, with daily backups |
+| Move or back up builds | **Export builds** (a `.json` file) and **Import builds** on the Saved builds page | Copy `data/builds.json` (it's readable JSON) |
+| Matsumi car suggestions | Not available (see below) | Yes, if you have a Matsumi board |
+| Phone access | Any browser | Over your own Tailscale tailnet (optional) |
+| Network | Static files from GitHub Pages; the page itself never sends anything anywhere | None at all: it only listens on `127.0.0.1` |
+
+**Why no Matsumi in the web edition?** Matsumi suggestions read a `runs.json` file from your PC. A website can't read files on your computer (browsers rightly stop that), and putting anyone's lap-time board on the public site would publish their data. So the web edition hides the feature, and the build script never copies `lib/matsumi.mjs` or any data. The optional time you can attach when you save a build is just a note, so it still works: the website calls it a **lap time** (in the save box, on the build card and in the text export) rather than a Matsumi time.
+
+**Things to know about browser storage.** Builds saved on the website stay in that one browser on that one device. Clearing your browsing data for the site deletes them, and a private window forgets them when it closes. Use **Export builds** now and then as a backup, and **Import builds** to move them to another browser. Import accepts an export file, or a `data/builds.json` from the local edition, so you can move from one edition to the other. If a browser blocks storage completely, the calculator still works and Tune tells you why saving is off.
+
+**Importing is safe to try.** An import file is treated as untrusted: it's capped at 1 MB and 500 builds, every build goes through the same checks as saving one (`normaliseBuild` in `lib/builds.mjs`), the tune is worked out again from the car's numbers rather than taken from the file, ids are always new, unknown fields are dropped, and builds you already have aren't added twice. Bad entries are skipped and reported; a broken file changes nothing.
 
 ## Run it
 
@@ -26,23 +48,23 @@ A local tuning calculator for Forza-style racing games. Put in the car's numbers
 3. On Windows, double-click **`START-TUNE.bat`**. Anywhere else (or from a terminal), run `npm start` (or `node server.mjs`) and open **http://127.0.0.1:4181**.
 4. Keep the terminal window open while you use it. Ctrl+C stops it.
 
-`npm run dev` auto-restarts when you edit server code. `npm test` runs the test suite.
+`npm run dev` auto-restarts when you edit server code. `npm test` runs the test suite. `npm run build:web` builds the website edition into `site/` (see [Development](#development)).
 
 ## What's in it
 
 | Page | What it does |
 |---|---|
 | **Tune a car** | **Left:** the car (name, weight, front weight %, power, optional torque, drivetrain, PI class, use), the parts (tyre compound, optional tyre widths, adjustable aero, optional aspiration, stock final drive) and the **slider ranges** from the car's tuning screen. **Middle:** the tune in the game's menu order (tyres → gearing → alignment → anti-roll bars → springs → damping → aero → brakes → differential). Each value shows a "try" window, where it sits on the slider, and why it's set that way. **Right:** the style picker, with an explanation of its bias, and the Track feel buttons. |
-| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked Matsumi time. Load, duplicate, copy out as text, or delete. |
+| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked time (Matsumi time locally, lap time on the website). Load, duplicate, copy out as text, or delete. On the website, **Export builds** and **Import builds** are here too. |
 | **How it works** | The formulas, the style biases and what every Track feel button changes. |
 
 ![Track feel: two fixes applied, changed values listed with their old and new numbers](docs/screenshots/track-feel.png)
 
-- **Matsumi cars (optional):** the car name box suggests cars from your Matsumi board, if you have one. Picking one fills in its class and drivetrain. The board is only ever read, never written.
+- **Matsumi cars (optional, local edition):** the car name box suggests cars from your Matsumi board, if you have one. Picking one fills in its class and drivetrain. The board is only ever read, never written.
 - **Units:** one toggle switches between kg · bar · kgf/mm · cm · kgf and lb · psi · lb/in · in · lb, matching the game's setting. Switching converts the numbers you've already typed.
 - **Track feel:** *Understeer on entry*, *Understeer on exit*, *Oversteer on entry*, *Oversteer on exit*, *Bouncy over bumps*, *Won't put power down* and *Twitchy at high speed*. Each click applies a documented fix on top of the current tune. Changed values light up with their old value, and the log lists every change. You can undo the last fix or clear them all.
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
-- **Save build:** saves a build with a name, an optional linked Matsumi time (e.g. `2:19.990`) and notes. Builds you load can be updated in place or saved as a new build.
+- **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 
 Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count.
 
@@ -94,6 +116,10 @@ Everything lives in [`lib/tune.mjs`](lib/tune.mjs). It's pure functions with no 
 Every result is rounded to the slider's step and clamped inside its limits. When a setting is already at its limit, the log says so.
 
 ## Your data
+
+**Web edition:** saved builds are one readable JSON value under the key `js-spec-tune:builds` in this site's `localStorage` (the same `{ version: 1, builds: [...] }` shape as `data/builds.json`). Every change re-reads it, applies the change and writes it back, and nothing changes unless that write succeeds, so a full or blocked storage never half-saves. If the stored value is ever damaged, Tune copies it aside under `js-spec-tune:damaged:<time>` before starting again, rather than overwriting it. Your unsaved tune is kept in the browser too, as in the local edition.
+
+**Local edition:**
 
 - Saved builds: `data/builds.json`. It's readable JSON. Writes are atomic (temp file, then rename) and queued. Memory only changes once the file is safely on disk, and a broken file is refused rather than overwritten.
 - Backups: `data/backups/`. One is taken before the first change each day, and the newest 30 are kept.
@@ -157,21 +183,37 @@ The page only uses relative URLs and a `'self'` Content-Security-Policy, so it w
 - **Your data stays local.** Builds live in `data/` and personal settings in `config.local.json`, both git-ignored.
 - The Matsumi file is opened read-only, and only if you have one.
 
-It only listens on `127.0.0.1`. Requests with any other `Host` header are refused, which stops DNS-rebinding tricks. The one exception is this PC's tailnet name, for the logins in `remote.json` (see [Remote access](#remote-access-optional-tailscale)). Changes need an `x-tune: 1` header that other websites can't send without a CORS preflight, and this server never approves one. It serves a fixed list of files and nothing else on disk. The page never uses `innerHTML`: everything, including your car names and notes, is put on the page as plain text.
+**Web edition.** The site is plain static files on GitHub Pages: no cookies, no analytics, no tracking, no account. Your builds never leave your browser. (GitHub, like any web host, sees the request for the page itself.) GitHub Pages can't send security headers, so the page carries its Content-Security-Policy in a `<meta>` tag instead. It is stricter than the local server's: `default-src 'none'`, scripts and styles only from the site itself, no `'unsafe-inline'`, and `connect-src 'none'` because the web edition never fetches anything. One thing a meta tag can't do is `frame-ancestors` (stopping other sites showing Tune in a frame), so the web edition goes without it; there's nothing private to the site that framing could reach. The 404 page has its own policy that allows its one inline style block by its SHA-256 hash, and no script at all.
+
+**Local edition.** It only listens on `127.0.0.1`. Requests with any other `Host` header are refused, which stops DNS-rebinding tricks. The one exception is this PC's tailnet name, for the logins in `remote.json` (see [Remote access](#remote-access-optional-tailscale)). Changes need an `x-tune: 1` header that other websites can't send without a CORS preflight, and this server never approves one. It serves a fixed list of files and nothing else on disk. The page never uses `innerHTML`: everything, including your car names and notes, is put on the page as plain text.
 
 ## Development
 
 ```text
-server.mjs           HTTP server + JSON API
-lib/tune.mjs         the tune maths, styles and feel fixes (shared with the browser)
-lib/builds.mjs       build validation + text export (shared with the browser)
-lib/store.mjs        JSON file store, atomic writes, daily backups
-lib/matsumi.mjs      read-only Matsumi car list
-lib/settings.mjs     config.local.json and the Matsumi path
-lib/remote.mjs       Tailscale remote-access rule (shared by every JS Spec app)
-public/              index.html, app.css, app.js - no framework, no build step
-tests/               node:test suite
+server.mjs                 HTTP server + JSON API (local edition)
+lib/tune.mjs               the tune maths, styles and feel fixes (browser and server)
+lib/builds.mjs             build validation + text export (browser and server)
+lib/garage.mjs             add / update / duplicate / delete rules (browser and server)
+lib/transfer.mjs           export / import files, with the import checks (browser)
+lib/storage-api.mjs        local edition storage: talks to server.mjs (browser)
+lib/storage-browser.mjs    web edition storage: localStorage (browser)
+lib/store.mjs              JSON file store, atomic writes, daily backups (server)
+lib/matsumi.mjs            read-only Matsumi car list (server)
+lib/settings.mjs           config.local.json and the Matsumi path (server)
+lib/remote.mjs             Tailscale remote-access rule, shared by every JS Spec app (server)
+public/                    index.html, app.css, app.js - no framework
+public/edition.js          the local edition: which storage, plus a few sentences
+public/edition-web.js      the web edition: shipped as edition.js by the build
+site-assets/               web-only pieces: <head>, sidebar note, footer, 404 page, preview images
+scripts/build-web.mjs      npm run build:web -> site/
+scripts/preview-web.mjs    npm run preview:web -> http://127.0.0.1:4321
+.github/workflows/pages.yml  test, build and deploy to GitHub Pages on every push to main
+tests/                     node:test suite
 ```
+
+**How the two editions share one codebase.** `app.js` never asks "am I the website?". It imports `./edition.js` and uses whatever that gives it: a `storage` object with the same methods either way (`list`, `add`, `update`, `duplicate`, `remove`, plus `exportBuilds`/`importBuilds` when `canTransfer` is true), an optional Matsumi loader, and a few sentences. The local server serves `public/edition.js`; the build ships `public/edition-web.js` under that name. Both kinds of storage apply the same rules from `lib/garage.mjs`, which the server's `Store` uses too. All paths in the page are relative, so the same files work at `http://127.0.0.1:4181/` and `https://tune.jsspec.uk/`.
+
+**Building the website.** `npm run build:web` copies a fixed list of files into `site/` (git-ignored), swaps the web `<head>`, sidebar note and footer from `site-assets/` into `index.html` between its `<!-- edition:... -->` markers, and adds `CNAME`, `404.html` and the preview images. Only listed files are copied, so `data/`, `config.local.json` and the server code can't end up online. The build fails if any page or module asks for a file that isn't on the site, or uses a path that isn't relative. To try the result, run `npm run preview:web` and open http://127.0.0.1:4321 (browsers won't run modules from `file://`, so double-clicking `site/index.html` doesn't work).
 
 ### API
 
@@ -186,6 +228,29 @@ tests/               node:test suite
 | `GET /api/matsumi/cars` | Cars from the Matsumi board (read-only) |
 
 Every request except `GET` needs the header `x-tune: 1`.
+
+## Deploying your own copy
+
+The website is free to host on GitHub Pages, and it redeploys itself on every push to `main`.
+
+1. **Fork** this repo (or push your copy to your own GitHub account).
+2. **Choose the address.** The build defaults to `https://tune.jsspec.uk/`. For your own, set `SITE_URL` in `.github/workflows/pages.yml` on the build step, for example:
+
+   ```yaml
+   - name: Build the web edition into site/
+     run: npm run build:web
+     env:
+       SITE_URL: https://your-name.github.io/js-spec-tune/
+   ```
+
+   With a `*.github.io` address the build writes no `CNAME` and sets the canonical URL, link-preview images and 404 links to match. With your own domain (`https://tune.example.com/`) it also writes a `CNAME` file, but when Pages deploys from GitHub Actions it ignores that file: the domain only takes effect once you enter it in **Settings → Pages** (step 4). Also change `REPO_URL` at the top of `scripts/build-web.mjs` so the footer links to your copy.
+3. **Turn on Pages:** in the repo, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+4. **Custom domain only:** at your DNS provider, add a `CNAME` record from your subdomain (e.g. `tune`) to `your-name.github.io`. Then in **Settings → Pages**, enter the domain and tick **Enforce HTTPS** once the certificate is ready. GitHub's guide: [Managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+5. **Push to `main`** (or run the workflow by hand from the **Actions** tab). The workflow ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)) checks out the code, sets up Node 22, runs `npm test`, runs `npm run build:web`, then uploads `site/` and deploys it with the official `actions/upload-pages-artifact` and `actions/deploy-pages`. If a test fails, nothing is deployed.
+
+The workflow only has the permissions it needs: the build job can read the repo, and only the deploy job may write to Pages (`pages: write`, plus `id-token: write` so Pages can check the upload really came from this workflow). One deployment runs at a time.
+
+To check a build before pushing: `npm run build:web`, then `npm run preview:web` and open http://127.0.0.1:4321.
 
 ## Licence
 
