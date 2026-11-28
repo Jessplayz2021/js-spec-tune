@@ -113,6 +113,21 @@ test('import keeps nothing from the file as-is', () => {
   assert.equal(Object.getPrototypeOf(b), Object.prototype);
 });
 
+test('an entry that makes the checks throw is skipped, and the rest of the file still imports', () => {
+  const deep = (n) => '['.repeat(n) + ']'.repeat(n);
+  const text = `[${[
+    JSON.stringify({ ...ENTRY, name: 'Good' }),
+    JSON.stringify({ ...ENTRY, name: { toString: 1 } }), // String() on this throws a TypeError
+    JSON.stringify({ ...ENTRY, notes: { valueOf: 1, toString: 1 } }),
+    `{"name": ${deep(100000)}, "car": ${JSON.stringify(CAR)}, "style": "js"}`, // String() overflows the stack
+  ].join(',')}]`;
+  const { builds, skipped } = parseImport(text);
+  assert.deepEqual(builds.map((b) => b.name), ['Good']);
+  assert.deepEqual(skipped.map((s) => s.index), [1, 2, 3]);
+  for (const s of skipped) assert.equal(s.reason, "That entry couldn't be read as a build.", 'a plain message, not a JavaScript error');
+  assert.deepEqual(skipped.map((s) => s.name), ['Build 2', '"Golf"', 'Build 4']);
+});
+
 test('merging an import skips builds you already have and gives new ids', () => {
   const { builds: incoming } = parseImport(JSON.stringify([ENTRY, ENTRY, { ...ENTRY, name: 'Other' }]));
   const existing = [{ id: 'mine', ...incoming[0], createdAt: 't0', updatedAt: 't0' }];
