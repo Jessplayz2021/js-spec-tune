@@ -1,0 +1,12 @@
+# Your builds and their backups stay on this PC unless you choose to commit them.
+data/
+# Personal settings (copy config.example.json to config.local.json).
+config.local.json
+config.json
+*.local.*
+# Local screenshots from browser checks.
+.local-screens/
+node_modules/
+*.log
+*.tmp
+.DS_Store

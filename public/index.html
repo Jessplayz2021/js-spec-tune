@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e1113" />
+  <meta name="description" content="JS SPEC TUNE - personal car tuning calculator." />
+  <title>JS SPEC // TUNE</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/app.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h11l3 5h2v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M6 12h13"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H4V4a1 1 0 0 1 1-1Z"/><path d="M8 3v5h7V3M7 21v-7h10v7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4m0 0h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+</svg>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">T<span>.</span></div>
+      <div class="brand-text"><strong>JS SPEC</strong><span>T U N E <i> / 1.0</i></span></div>
+    </div>
+    <div class="workspace"><span class="pip"></span><div><strong>JS SPEC BUILD</strong><small>Front grip. Rear problems.</small></div></div>
+    <div class="nav-label">GARAGE</div>
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="nav-item" href="#tune" data-view="tune"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span>Tune a car</span></a>
+      <a class="nav-item" href="#builds" data-view="builds"><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg><span>Saved builds</span><span class="nav-extra" id="nav-count"></span></a>
+    </nav>
+    <div class="nav-label nav-label-second">REFERENCE</div>
+    <nav class="nav" aria-label="Reference">
+      <a class="nav-item" href="#method" data-view="method"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>How it works</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="side-head"><span class="pip small"></span>LOCAL ONLY<span class="side-version">v1.0</span></div>
+      <small>Your builds stay on this PC.</small>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">TUNE <b>/</b> <strong id="crumb">TUNE A CAR</strong></div>
+      <div class="top-actions">
+        <span class="top-summary" id="top-summary"></span>
+        <button class="action-btn" type="button" id="top-save"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>Save build</button>
+      </div>
+    </header>
+    <main class="content" id="view" tabindex="-1">
+      <div class="loading"><span class="spinner"></span>Warming the tyres…</div>
+    </main>
+    <footer class="footer"><span>JS SPEC <b>//</b> TUNE · FRONT GRIP. REAR PROBLEMS.</span><span><span class="pip small"></span>jsspec.uk</span></footer>
+  </div>
+</div>
+
+<!-- ============ views ============ -->
+
+<template id="tpl-tune">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">TUNE CALCULATOR <span class="muted">/</span> <span data-slot="loaded">NEW TUNE</span></div>
+      <h1>Starting <span>setup</span>.</h1>
+      <p>Put in the car's numbers and get a starting tune in the game's menu order, with a range to try and the reason behind every value. These are starting points: refine them on track.</p>
+    </div>
+    <div class="head-actions">
+      <button class="ghost-btn" type="button" data-act="new"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>New tune</button>
+      <button class="ghost-btn" type="button" data-act="export"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy as text</button>
+    </div>
+  </div>
+
+  <div class="tune-grid">
+    <form class="panel car-form" id="car-form" novalidate autocomplete="off">
+      <div class="panel-pad form-block">
+        <span class="panel-kicker">01 / THE CAR</span>
+        <label class="field">
+          <span>CAR</span>
+          <input name="name" id="f-name" list="matsumi-cars" maxlength="120" placeholder="e.g. Alfa Romeo Giulia QV" />
+          <datalist id="matsumi-cars"></datalist>
+          <small id="matsumi-hint"></small>
+        </label>
+
+        <fieldset class="field seg-field">
+          <legend>UNITS</legend>
+          <div class="seg seg-2">
+            <label><input type="radio" name="units" value="metric" /><span>kg · bar · kgf/mm</span></label>
+            <label><input type="radio" name="units" value="imperial" /><span>lb · psi · lb/in</span></label>
+          </div>
+        </fieldset>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>WEIGHT</span>
+            <span class="with-unit"><input name="weight" type="number" inputmode="decimal" min="0" step="1" required /><i data-unit="weight">kg</i></span>
+          </label>
+          <label class="field">
+            <span>FRONT WEIGHT</span>
+            <span class="with-unit"><input name="frontPct" type="number" inputmode="decimal" min="25" max="75" step="0.1" required /><i>%</i></span>
+          </label>
+          <label class="field">
+            <span>POWER</span>
+            <span class="with-unit"><input name="powerHp" type="number" inputmode="numeric" min="30" max="3000" step="1" required /><i>hp</i></span>
+          </label>
+          <label class="field">
+            <span>TORQUE <em>optional</em></span>
+            <span class="with-unit"><input name="torque" type="number" inputmode="numeric" min="0" step="1" /><i data-unit="torque">N·m</i></span>
+          </label>
+        </div>
+
+        <fieldset class="field seg-field">
+          <legend>DRIVETRAIN</legend>
+          <div class="seg seg-3">
+            <label><input type="radio" name="drivetrain" value="FWD" /><span>FWD</span></label>
+            <label><input type="radio" name="drivetrain" value="RWD" /><span>RWD</span></label>
+            <label><input type="radio" name="drivetrain" value="AWD" /><span>AWD</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field seg-field">
+          <legend>PI CLASS</legend>
+          <div class="seg seg-classes" id="class-seg"></div>
+        </fieldset>
+
+        <fieldset class="field seg-field">
+          <legend>USE</legend>
+          <div class="seg seg-uses" id="use-seg"></div>
+        </fieldset>
+      </div>
+
+      <div class="panel-pad form-block">
+        <span class="panel-kicker">02 / PARTS</span>
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>TYRE COMPOUND</span>
+            <select name="compound" id="f-compound"></select>
+          </label>
+          <label class="field">
+            <span>TYRE WIDTH F <em>optional</em></span>
+            <span class="with-unit"><input name="tyreWidthF" type="number" inputmode="numeric" min="0" step="5" placeholder="245" /><i>mm</i></span>
+          </label>
+          <label class="field">
+            <span>TYRE WIDTH R <em>optional</em></span>
+            <span class="with-unit"><input name="tyreWidthR" type="number" inputmode="numeric" min="0" step="5" placeholder="275" /><i>mm</i></span>
+          </label>
+          <label class="field">
+            <span>ADJUSTABLE AERO</span>
+            <select name="aero" id="f-aero"></select>
+          </label>
+          <label class="field">
+            <span>ASPIRATION <em>optional</em></span>
+            <select name="aspiration" id="f-aspiration"></select>
+          </label>
+          <label class="field span-2">
+            <span>STOCK FINAL DRIVE</span>
+            <input name="stockFinal" type="number" inputmode="decimal" min="1.5" max="7" step="0.01" />
+            <small>The final drive the gearbox shows before you change it.</small>
+          </label>
+        </div>
+      </div>
+
+      <details class="ranges panel-pad">
+        <summary><span class="panel-kicker">03 / SLIDER RANGES</span><span class="summary-text">Copy the min and max from the car's tuning screen. They change with the parts fitted.</span></summary>
+        <div class="range-table" id="range-table" role="group" aria-label="Slider ranges"></div>
+        <button class="ghost-btn mt-10" type="button" data-act="reset-ranges"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg>Reset to defaults</button>
+      </details>
+    </form>
+
+    <aside class="tune-rail" aria-label="Style and track feel">
+      <section class="panel panel-pad rail-block" aria-labelledby="style-title">
+        <span class="panel-kicker">04 / STYLE</span>
+        <h2 id="style-title">How should it feel?</h2>
+        <div class="style-pick" id="style-pick" role="radiogroup" aria-labelledby="style-title"></div>
+        <div class="bias" id="bias" aria-live="polite"></div>
+      </section>
+
+      <section class="panel panel-pad rail-block" aria-labelledby="feel-title">
+        <span class="panel-kicker">05 / TRACK FEEL</span>
+        <h2 id="feel-title">Drove it? What did it do?</h2>
+        <p class="rail-sub">Each fix is applied on top of the tune. Changed values light up.</p>
+        <div class="feel-grid" id="feel-grid" role="group" aria-labelledby="feel-title"></div>
+        <div class="feel-actions">
+          <button class="ghost-btn" type="button" data-act="undo-feel"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg>Undo last</button>
+          <button class="ghost-btn" type="button" data-act="clear-feels"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Clear all</button>
+        </div>
+        <div class="feel-log" id="feel-log" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <div class="tune-main">
+      <div id="tune-error" role="alert"></div>
+      <div class="summary-strip" id="summary"></div>
+      <div class="section-grid" id="sections"></div>
+      <section class="panel panel-pad notes-panel" id="notes" aria-label="Notes"></section>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-builds">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">SAVED BUILDS <span class="muted">/</span> <span data-slot="count"></span></div>
+      <h1>The <span>garage</span>.</h1>
+      <p>Every build you've saved, newest first. Load one to keep tuning, duplicate it to try a variation, or copy it out as text in the game's menu order.</p>
+    </div>
+    <label class="search wide"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="build-search" placeholder="Search builds…" aria-label="Search builds" /></label>
+  </div>
+  <div class="build-grid" id="build-list"></div>
+  <p class="path-line">Saved to <span class="path" id="data-file"></span></p>
+</template>
+
+<template id="tpl-method">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">REFERENCE</div>
+      <h1>How the <span>numbers</span> are worked out.</h1>
+      <p>Well-known community heuristics, written down. They give you a sensible base, not a lap record. Drive it, then use Track feel.</p>
+    </div>
+  </div>
+  <div class="method-grid">
+    <section class="panel panel-pad">
+      <span class="panel-kicker">SUSPENSION</span>
+      <h2>Springs and anti-roll bars</h2>
+      <p>Each axle gets its share of the weight as a position on the slider. With 54% on the front, the front spring and ARB start 54% of the way from min to max.</p>
+      <p class="formula">value = min + (max − min) × axle share × class × compound × use × style</p>
+      <ul class="rules">
+        <li><b>Class</b><span>D 0.86 · C 0.90 · B 0.95 · A 1.00 · S1 1.05 · S2 1.10 · R 1.15 · X 1.18</span></li>
+        <li><b>Compound</b><span>Street 0.92 · Sport 1.00 · Semi-slick 1.05 · Slick 1.10 · Rally 0.85 · Drift/Drag 1.00</span></li>
+        <li><b>Use</b><span>Rally ≈ 0.55–0.6 (soft). Drift stiffens the front and softens the rear. Drag softens the rear so it squats.</span></li>
+        <li><b>Stagger</b><span>Wider rear tyres than front add up to 8% rear stiffness.</span></li>
+        <li><b>Stops</b><span>Positions are kept between 4% and 96% of the slider.</span></li>
+      </ul>
+    </section>
+    <section class="panel panel-pad">
+      <span class="panel-kicker">DAMPING</span>
+      <h2>Rebound and bump</h2>
+      <p>Rebound follows how stiff the spring is: stiffer springs need more control. Bump is always softer than rebound, so the wheel can soak up a hit and the damper controls the return.</p>
+      <p class="formula">rebound = min + (max − min) × (0.10 + 0.85 × spring position) × use</p>
+      <p class="formula">bump = rebound × 0.50–0.70</p>
+      <ul class="rules">
+        <li><b>Bump ratio</b><span>Road 62% · Drift 60% · Rally 50% · Top speed 65% · Drag 70% front, 50% rear</span></li>
+        <li><b>Rally</b><span>Rebound × 0.7 for a softer, more compliant car.</span></li>
+      </ul>
+    </section>
+    <section class="panel panel-pad">
+      <span class="panel-kicker">TYRES &amp; ALIGNMENT</span>
+      <h2>Pressures, camber, toe, caster</h2>
+      <ul class="rules">
+        <li><b>Pressure</b><span>Cold base by compound: street 30, sport 29, semi 28.5, slick 28, rally 26, drift 30/34, drag 40/18 psi. Then ±0.1 psi per 1% of weight above/below 50% on that axle, and up to −1/+1.5 psi for light or heavy cars.</span></li>
+        <li><b>Camber</b><span>Road front −(1.0 + 0.12 × class step), rear −(0.6 + 0.08 × class step), a little more on semi-slicks and slicks. Drift −5.0 / −1.0, rally −1.0 / −0.5, drag 0.</span></li>
+        <li><b>Toe</b><span>Zero to start. + is toe-out, − is toe-in. Big-power RWD gets 0.1° rear toe-in.</span></li>
+        <li><b>Caster</b><span>5.0° + 0.15° per class step on road. Drift runs 7.0° for self-steer.</span></li>
+        <li><b>Ride height</b><span>Road 15%/20% of the slider (a little rake), rally 75%/80%, top speed at the bottom.</span></li>
+      </ul>
+    </section>
+    <section class="panel panel-pad">
+      <span class="panel-kicker">DRIVETRAIN</span>
+      <h2>Gearing, diff, brakes, aero</h2>
+      <ul class="rules">
+        <li><b>Final drive</b><span>Stock × use (rally 1.08, drift 1.04, drag 0.97, top speed 0.86) × power-to-weight (0.92–1.05 around 200 hp/t), with small tweaks for AWD, big-power RWD, turbos and big torque.</span></li>
+        <li><b>Diff</b><span>RWD road 55/20, FWD 30/10, AWD front 25/5, rear 60/25, centre 65% rear. Drift and drag lock up. Big-power RWD gets 6% less accel.</span></li>
+        <li><b>Brakes</b><span>Balance follows the weight: 50% + (front share − 50%) × 0.4, clamped 44–60%. Pressure about 100%.</span></li>
+        <li><b>Aero</b><span>Road: 20% of the slider + 9% per class step, rear 6% higher for stability. Drag and top speed run minimum.</span></li>
+      </ul>
+    </section>
+    <section class="panel panel-pad span-all">
+      <span class="panel-kicker">STYLES</span>
+      <h2>JS Spec vs Balanced vs Stable</h2>
+      <p>The style multiplies the slider positions above and nudges a few settings. It only applies to road, drift and rally. Drag and top speed are straight-line jobs, so they stay neutral.</p>
+      <div class="style-compare" id="style-compare"></div>
+    </section>
+    <section class="panel panel-pad span-all">
+      <span class="panel-kicker">TRACK FEEL</span>
+      <h2>What each button changes</h2>
+      <p>Each fix is applied on top of the current tune and stays inside the slider limits. "% of the slider" means a share of that setting's min-to-max range.</p>
+      <ul class="rules feel-rules" id="feel-rules"></ul>
+    </section>
+  </div>
+</template>
+
+<!-- ============ dialogs ============ -->
+
+<dialog class="dialog" id="save-dialog" aria-labelledby="save-title">
+  <form method="dialog" id="save-form" novalidate>
+    <div class="dialog-head">
+      <h2 id="save-title">Save build</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="form-grid">
+      <label class="field span-2">
+        <span>BUILD NAME</span>
+        <input name="name" id="save-name" maxlength="120" placeholder="e.g. Giulia QV · S1 JS" />
+      </label>
+      <label class="field span-2">
+        <span>LINKED MATSUMI TIME <em>optional</em></span>
+        <input name="linkedTime" maxlength="40" class="mono" placeholder="2:19.990" />
+        <small>Just a note, so you know which tune ran which time.</small>
+      </label>
+      <label class="field span-2">
+        <span>NOTES <em>optional</em></span>
+        <textarea name="notes" maxlength="1000" rows="3" placeholder="What you changed, how it felt…"></textarea>
+      </label>
+    </div>
+    <div class="form-error" id="save-error" hidden></div>
+    <div class="form-actions">
+      <button class="action-btn" type="submit" value="new" id="save-new"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>Save as new build</button>
+      <button class="ghost-btn" type="submit" value="update" id="save-update" hidden>Update saved build</button>
+      <span class="spacer"></span>
+      <button class="ghost-btn" type="button" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="export-dialog" aria-labelledby="export-title">
+  <div class="dialog-head">
+    <h2 id="export-title">Tune as text</h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <p class="small m-0">In the game's menu order: tyres, gearing, alignment, ARBs, springs, damping, aero, brakes, diff.</p>
+  <pre class="export-text" id="export-text" tabindex="0"></pre>
+  <div class="form-actions">
+    <button class="action-btn" type="button" id="export-copy"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+    <button class="ghost-btn" type="button" id="export-download"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Download .txt</button>
+    <span class="spacer"></span>
+    <button class="ghost-btn" type="button" data-close>Close</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "js-spec-tune",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "JS SPEC // TUNE - local car tuning calculator",
+  "type": "module",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test tests/"
+  }
+}
