@@ -147,19 +147,25 @@ Every result is rounded to the slider's step and clamped inside its limits. When
 - Backups: `data/backups/`. One is taken before the first change each day, and the newest 30 are kept.
 - `data/`, `config.local.json` and any `*.local.*` file are git-ignored, so your builds and personal settings don't end up on GitHub by accident. Screenshots from browser checks go in `.local-screens/`, which is git-ignored too.
 - Each saved build stores the car inputs, style and feel tweaks, plus a snapshot of the tune. The text export always matches what you saved.
-- **Matsumi:** car names are read from a Matsumi `runs.json` (either an array or `{ runs: [...] }`, using `car`, `class`, `pi` and `drivetrain`). By default Tune looks for `../js-spec-matsumi/data/runs.json`, next to this folder. Point it anywhere else with `config.local.json` or `TUNE_MATSUMI_RUNS`. That file is only ever read. If it's missing, you just type the name.
+- **Matsumi:** car names are read from a Matsumi `runs.json` (either an array or `{ runs: [...] }`, using `car`, `class`, `pi` and `drivetrain`). By default Tune uses the first of these that exists:
+  1. `%APPDATA%\JS Spec Matsumi\runs.json`, where Matsumi 1.1 and later keep the live board (`~/.config/JS Spec Matsumi/runs.json` on a system with no `APPDATA`, the same rule Matsumi uses).
+  2. `../js-spec-matsumi/data/runs.json`, next to this folder, where older versions of Matsumi kept it. Matsumi 1.1 leaves a stale copy here, so the app-data board always wins when both exist.
+
+  Point it anywhere else with `config.local.json` or `TUNE_MATSUMI_RUNS`; either one wins over both defaults. The startup window shows which file it read and why (for example `via Matsumi's app data folder`). That file is only ever read. If there's none, you just type the name.
 
 ## Configuration
 
-Everything works with no configuration. Personal settings go in **`config.local.json`** next to `server.mjs`. It's git-ignored, so it stays on your PC. Copy [`config.example.json`](config.example.json) to start:
+Everything works with no configuration. Personal settings go in **`config.local.json`** next to `server.mjs`. It's git-ignored, so it stays on your PC. Copy [`config.example.json`](config.example.json) to start, and change the path to your own:
 
 ```json
-{ "matsumiRuns": "../js-spec-matsumi/data/runs.json" }
+{ "matsumiRuns": "D:/Racing/JS Spec Matsumi/runs.json" }
 ```
 
 | Key | Default | Purpose |
 |---|---|---|
-| `matsumiRuns` | `../js-spec-matsumi/data/runs.json` | The Matsumi runs file to read car names from (read-only). Relative paths start from the app folder. |
+| `matsumiRuns` | Matsumi's app-data board, then the sibling folder (see [Your data](#your-data)) | The Matsumi runs file to read car names from (read-only). Relative paths start from the app folder. Only set it if your board is somewhere else: once set, Tune stops looking in the default places. |
+
+If an older `config.local.json` still says `../js-spec-matsumi/data/runs.json`, delete that line: with Matsumi 1.1 and later that's a stale copy, and the setting stops Tune finding the live board.
 
 Restart Tune after editing it. Environment variables win over the file:
 
@@ -167,7 +173,7 @@ Restart Tune after editing it. Environment variables win over the file:
 |---|---|---|
 | `PORT` | `4181` | Port |
 | `TUNE_DATA` | `data/builds.json` | Where saved builds live |
-| `TUNE_MATSUMI_RUNS` | `matsumiRuns`, then the sibling folder | The Matsumi runs file to read car names from (read-only) |
+| `TUNE_MATSUMI_RUNS` | `matsumiRuns`, then Matsumi's app-data board, then the sibling folder | The Matsumi runs file to read car names from (read-only) |
 | `TUNE_CONFIG` | `config.local.json` | Where the personal settings file lives |
 | `JSSPEC_REMOTE` | `%USERPROFILE%\.jsspec\remote.json` | Remote-access settings (see below) |
 
