@@ -8,7 +8,7 @@ import {
   CLASSES, COMPOUNDS, USES, ASPIRATIONS, AERO_OPTIONS, STYLES, FEELS, UNITS, RANGE_KEYS, CAR_DEFAULTS, TO_IMPERIAL,
   defaultRanges, convertRanges, tuneFor, formatValue,
 } from './lib/tune.mjs';
-import { exportText, tuneSnapshot } from './lib/builds.mjs';
+import { exportText, tuneSnapshot, carFromLink, withoutLinkCar } from './lib/builds.mjs';
 import { MAX_IMPORT_BYTES, importSummary } from './lib/transfer.mjs';
 // Local or web edition: where builds are saved, and the few things that differ.
 import { edition } from './edition.js';
@@ -703,6 +703,35 @@ function renderMethod(root) {
   $('#feel-rules', root).append(...FEELS.map((f) => h('li', {}, h('b', { text: f.label }), h('span', { text: f.fix }))));
 }
 
+// ---------- a car from a link ----------
+
+/**
+ * Another app (JS SPEC // GARAGE DRAFT) can open Tune with a car filled in:
+ * ?car=<URI-encoded JSON>#tune. Read once at startup, then taken out of the address so a reload
+ * or a bookmark doesn't open it again. Asks first if the tune on screen has unsaved changes.
+ */
+function openCarFromLink() {
+  const found = carFromLink(location.search);
+  if (!found) return;
+  history.replaceState(history.state, '', `${location.pathname}${withoutLinkCar(location.search)}${found.car ? '#tune' : location.hash}`);
+  if (found.error) { toast(found.error, true); return; }
+  const name = found.car.name || 'the car';
+  if (isDirty() && !confirm(`Open "${name}" from the link? Your current tune's unsaved changes will be lost.`)) {
+    toast(`Kept your current tune. "${name}" from the link wasn't opened.`);
+    render();
+    return;
+  }
+  state.car = { ...freshCar(found.car.units), ...found.car };
+  state.style = 'js';
+  state.feels = [];
+  state.loadedId = null;
+  state.meta = freshMeta();
+  state.highlight.clear();
+  markSaved(); // opening it isn't a change of yours; editing it is
+  render();
+  toast(`Opened "${name}" from a link. Save it to keep it.`);
+}
+
 // ---------- boot ----------
 
 // The save box is not a template, so its one edition-specific label is set once here.
@@ -724,6 +753,7 @@ $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#view'
     if (state.saved === null) state.saved = open ? snapshotOfBuild(open) : freshSnapshot(state.car.units);
     render();
     if (state.storageProblem) toast(state.storageProblem, true);
+    openCarFromLink();
   } catch (err) {
     $('#view').replaceChildren(h('div', { class: 'form-error' }, icon('alert'), h('span', { text: edition.text.unreachable(err.message) })));
   }

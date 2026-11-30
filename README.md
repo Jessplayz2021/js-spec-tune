@@ -74,6 +74,28 @@ Your unsaved tune is kept in the browser between reloads. That's a convenience o
 
 The *How it works* page lists every formula ([screenshot](docs/screenshots/how-it-works.png)).
 
+## Open it with a car filled in
+
+Another app (JS SPEC // GARAGE DRAFT, for one) can open Tune with a car already typed in. Add `?car=` with the car as URI-encoded JSON, in the same shape `lib/tune.mjs` takes:
+
+```js
+const car = { name: 'Alfa Romeo Giulia QV', units: 'metric', weight: 1585, frontPct: 54, powerHp: 560,
+  drivetrain: 'RWD', piClass: 'S1', compound: 'semi', aero: 'both', aspiration: 'turbo', tyreWidthF: 255, tyreWidthR: 285 };
+const href = `https://tune.jsspec.uk/?car=${encodeURIComponent(JSON.stringify(car))}#tune`; // or http://127.0.0.1:4181/?car=...
+```
+
+| Field | Needed | Accepts |
+|---|---|---|
+| `weight`, `frontPct`, `powerHp` | yes | numbers (or numeric strings): 400–4,000 kg (880–8,800 lb), 25–75 %, 30–3,000 hp |
+| `drivetrain`, `piClass` | yes | `FWD` `RWD` `AWD`; `D` `C` `B` `A` `S1` `S2` `R` `X` |
+| `name` | no | up to 120 characters |
+| `units` | no | `metric` (default) or `imperial`: what `weight`, `torque` and `ranges` are in |
+| `compound`, `aero`, `aspiration`, `use` | no | the ids in `lib/tune.mjs` (`street` `sport` `semi` `slick` `rally` `drift` `drag`; `both` `front` `rear` `none`; `na` `turbo` `twinturbo` `supercharged` `electric`; `road` `drift` `rally` `drag` `topspeed`). Anything else falls back to the default |
+| `torque`, `tyreWidthF`, `tyreWidthR`, `stockFinal` | no | 20–4,000; 100–450 mm; 1.50–7.00 (default 3.50) |
+| `ranges` | no | `{ "arb": [1, 65], ... }`: any of `springsF` `springsR` `heightF` `heightR` `aeroF` `aeroR` `arb` `rebound` `bump` `final`, as `[min, max]`. Missing ones use the defaults |
+
+The link is treated as untrusted. The JSON is capped at 2,048 characters and checked exactly like typing the car in (`normaliseCar`); unknown fields are dropped. A link that can't be used shows a warning and changes nothing. A good one opens as a fresh tune (JS Spec style, no feel tweaks, not linked to a saved build), then `?car=` is taken out of the address so a reload doesn't open it again. If the tune on screen has unsaved changes, Tune asks first. Nothing is saved until you press **Save build**. It works the same on the website and the local edition.
+
 ## How the numbers are worked out
 
 Everything lives in [`lib/tune.mjs`](lib/tune.mjs). It's pure functions with no I/O, shared by the browser and the server, and covered by tests.
