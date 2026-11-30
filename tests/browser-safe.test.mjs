@@ -58,7 +58,7 @@ test('browser modules use no Node built-ins, packages or globals (both editions)
     assert.doesNotMatch(code, /\b(?:process|require|Buffer|__dirname|__filename|global)\b(?!\w)/, `${repoPath} uses a Node-only global`);
   }
   // The private and server-only modules never reach the browser.
-  for (const never of ['lib/store.mjs', 'lib/matsumi.mjs', 'lib/settings.mjs', 'lib/remote.mjs']) assert.ok(!all.has(never), never);
+  for (const never of ['lib/store.mjs', 'lib/matsumi.mjs', 'lib/settings.mjs', 'lib/remote.mjs', 'lib/summary.mjs']) assert.ok(!all.has(never), never);
   // Each edition only loads its own storage.
   assert.ok(!graphs[0].has('lib/storage-browser.mjs'), 'the local page has no localStorage builds');
   assert.ok(!graphs[1].has('lib/storage-api.mjs'), 'the web page never calls a server');

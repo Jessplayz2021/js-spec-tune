@@ -201,6 +201,7 @@ lib/storage-browser.mjs    web edition storage: localStorage (browser)
 lib/store.mjs              JSON file store, atomic writes, daily backups (server)
 lib/matsumi.mjs            read-only Matsumi car list (server)
 lib/settings.mjs           config.local.json and the Matsumi path (server)
+lib/summary.mjs            the counts behind GET /api/summary, for the hub (server)
 lib/remote.mjs             Tailscale remote-access rule, shared by every JS Spec app (server)
 public/                    index.html, app.css, app.js - no framework
 public/edition.js          the local edition: which storage, plus a few sentences
@@ -227,6 +228,7 @@ tests/                     node:test suite
 | `POST /api/builds/:id/duplicate` | Copy a build |
 | `GET /api/builds/:id/export[?download=1]` | The tune as plain text |
 | `GET /api/matsumi/cars` | Cars from the Matsumi board (read-only) |
+| `GET /api/summary` | A few counts for JS SPEC // HUB's live widget (kind `generic`): `{ app: "js-spec-tune", builds: 12, headline: "12 builds · latest: Supra drift (S2 RWD)", items: [{ label: "Builds", value: "12" }, { label: "Cars", value: "9" }, { label: "With a time", value: "4" }, { label: "Latest", value: "30 Nov" }] }`. Read-only: counts and the latest build's name, never notes, times or tune values. Local edition only (the website has no server). |
 
 Every request except `GET` needs the header `x-tune: 1`.
 

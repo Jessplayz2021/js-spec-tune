@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Store } from './lib/store.mjs';
+import { summarise } from './lib/summary.mjs';
 import { exportText } from './lib/builds.mjs';
 import { readMatsumiCars } from './lib/matsumi.mjs';
 import { defaultMatsumi, loadLocalSettings, resolveMatsumi } from './lib/settings.mjs';
@@ -138,6 +139,9 @@ export function createServer({ store, matsumiFile = DEFAULT_MATSUMI, guardHost =
         return send(res, 200, exportText(build), 'text/plain; charset=utf-8', extra);
       }
     }
+
+    // For JS SPEC // HUB's live widget: counts and the latest build's name, never notes or times.
+    if (parts[1] === 'summary' && parts.length === 2 && method === 'GET') return send(res, 200, summarise(store.builds));
 
     if (parts[1] === 'matsumi' && parts[2] === 'cars' && parts.length === 3 && method === 'GET') {
       return send(res, 200, await readMatsumiCars(matsumiFile));
