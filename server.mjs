@@ -8,14 +8,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Store } from './lib/store.mjs';
 import { exportText } from './lib/builds.mjs';
 import { readMatsumiCars } from './lib/matsumi.mjs';
-import { defaultMatsumi, loadLocalSettings, resolveMatsumi } from './lib/settings.mjs';
+import { loadLocalSettings, locateMatsumi, MATSUMI_SOURCE } from './lib/settings.mjs';
 import { loadRemote, remoteGate, remoteBanner, PRIVATE_MESSAGE, REMOTE_OFF } from './lib/remote.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 1024 * 1024;
 const HOST = '127.0.0.1'; // never anything else
-// Neutral default: a js-spec-matsumi folder next to this one. Your own path goes in config.local.json.
-export const DEFAULT_MATSUMI = defaultMatsumi(ROOT);
 
 // Only these files are served - nothing else on disk is reachable.
 const JS = 'text/javascript; charset=utf-8';
@@ -75,7 +73,8 @@ async function readJson(req) {
 
 const safeName = (s) => String(s).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'build';
 
-export function createServer({ store, matsumiFile = DEFAULT_MATSUMI, guardHost = true, remote = REMOTE_OFF }) {
+// With no matsumiFile, it finds the board the way the app does with no settings (lib/settings.mjs).
+export function createServer({ store, matsumiFile = locateMatsumi({ root: ROOT }).file, guardHost = true, remote = REMOTE_OFF }) {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://local');
@@ -156,7 +155,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dataFile = process.env.TUNE_DATA ?? path.join(ROOT, 'data', 'builds.json');
   const local = loadLocalSettings(process.env.TUNE_CONFIG ?? path.join(ROOT, 'config.local.json'));
   if (local.problem) console.warn(`  config.local.json: ${local.problem} - using defaults.`);
-  const matsumiFile = resolveMatsumi({ root: ROOT, settings: local.settings });
+  const { file: matsumiFile, from: matsumiFrom } = locateMatsumi({ root: ROOT, settings: local.settings });
   const store = await new Store(dataFile).load();
   const matsumi = await readMatsumiCars(matsumiFile);
 
@@ -172,7 +171,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log(`  Calculator:  http://127.0.0.1:${PORT}`);
     console.log(`  Data file:   ${store.file}  (${store.builds.length} builds)`);
     console.log(`  ${remoteBanner(PORT, remote)}`);
-    console.log(`  Matsumi:     ${matsumi.available ? `${matsumi.cars.length} cars (read-only) from ${matsumiFile}` : `${matsumi.reason} (${matsumiFile})`}`);
+    const where = `${matsumiFile}, via ${MATSUMI_SOURCE[matsumiFrom]}`;
+    console.log(`  Matsumi:     ${matsumi.available ? `${matsumi.cars.length} cars (read-only) from ${where}` : `${matsumi.reason} (${where})`}`);
     console.log(`  Ctrl+C to stop.\n`);
   });
 }
