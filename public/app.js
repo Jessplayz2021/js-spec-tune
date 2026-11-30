@@ -8,7 +8,7 @@ import {
   CLASSES, COMPOUNDS, USES, ASPIRATIONS, AERO_OPTIONS, STYLES, FEELS, UNITS, RANGE_KEYS, CAR_DEFAULTS, TO_IMPERIAL,
   defaultRanges, convertRanges, tuneFor, formatValue,
 } from './lib/tune.mjs';
-import { exportText } from './lib/builds.mjs';
+import { exportText, tuneSnapshot } from './lib/builds.mjs';
 import { MAX_IMPORT_BYTES, importSummary } from './lib/transfer.mjs';
 // Local or web edition: where builds are saved, and the few things that differ.
 import { edition } from './edition.js';
@@ -27,6 +27,7 @@ const state = {
   feels: [],
   loadedId: null,
   meta: freshMeta(),
+  saved: null, // tuneSnapshot() of the tune as last loaded or saved; '' when it isn't saved anywhere
   result: null,
   error: null,
   highlight: new Map(), // key -> previous value text, for the latest feel fix
@@ -49,6 +50,16 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const SVG = 'http://www.w3.org/2000/svg';
 const label = (list, id) => list.find((x) => x.id === id)?.label ?? id;
+
+// ---------- unsaved changes ----------
+
+const snapshotOf = (s) => tuneSnapshot({ car: s.car, style: s.style, feels: s.feels, meta: s.meta });
+const snapshotOfBuild = (b) => tuneSnapshot({ car: b.car, style: b.style, feels: b.feels ?? [], meta: { name: b.name, linkedTime: b.linkedTime ?? '', notes: b.notes ?? '' } });
+const freshSnapshot = (units) => tuneSnapshot({ car: freshCar(units), style: 'js', feels: [], meta: freshMeta() });
+/** The tune on screen now counts as saved (just loaded, saved, or started fresh). */
+function markSaved() { state.saved = snapshotOf(state); }
+/** True when the tune on screen differs from the one last loaded or saved. */
+const isDirty = () => state.saved !== snapshotOf(state);
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -101,7 +112,7 @@ function toast(msg, bad = false) {
 // Browser storage is a convenience only: it keeps your unsaved tune across a reload.
 function saveDraft() {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ car: state.car, style: state.style, feels: state.feels, loadedId: state.loadedId, meta: state.meta }));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ car: state.car, style: state.style, feels: state.feels, loadedId: state.loadedId, meta: state.meta, saved: state.saved }));
   } catch { /* private window or storage blocked: fine */ }
 }
 function loadDraft() {
@@ -114,6 +125,7 @@ function loadDraft() {
     state.feels = Array.isArray(d.feels) ? d.feels.filter((f) => FEELS.some((x) => x.id === f)) : [];
     state.loadedId = typeof d.loadedId === 'string' ? d.loadedId : null;
     state.meta = { ...freshMeta(), ...(d.meta ?? {}) };
+    state.saved = typeof d.saved === 'string' ? d.saved : null;
   } catch { /* ignore a bad draft */ }
 }
 
@@ -136,6 +148,8 @@ function updateChrome() {
   top.replaceChildren();
   const c = state.result?.car;
   if (c) top.append(h('b', { text: c.name || 'Untitled car' }), ` · ${c.piClass} ${c.drivetrain} · ${label(STYLES, state.style)}`);
+  const unsaved = $('[data-slot="unsaved"]');
+  if (unsaved) unsaved.hidden = !isDirty();
 }
 
 // ---------- routing ----------
@@ -334,13 +348,14 @@ function onFormInput(form, e) {
 }
 
 function newTune() {
-  if ((state.feels.length || state.loadedId) && !confirm('Start a fresh tune? Unsaved changes to this one will be lost.')) return;
+  if (isDirty() && !confirm('Start a fresh tune? Unsaved changes to this one will be lost.')) return;
   state.car = freshCar(state.car.units);
   state.style = 'js';
   state.feels = [];
   state.loadedId = null;
   state.meta = freshMeta();
   state.highlight.clear();
+  markSaved();
   render();
   $('#f-name')?.focus();
 }
@@ -479,6 +494,7 @@ $('#save-form').addEventListener('submit', async (e) => {
     const build = mode === 'update' ? await storage.update(state.loadedId, body) : await storage.add(body);
     state.loadedId = build.id;
     state.meta.name = build.name;
+    markSaved();
     await refreshBuilds();
     $('#save-dialog').close();
     saveDraft();
@@ -602,7 +618,7 @@ function buildCard(b) {
 }
 
 function loadBuild(b) {
-  if (state.feels.length && state.loadedId !== b.id && !confirm(`Load "${b.name}"? Your current tune's unsaved changes will be lost.`)) return;
+  if (isDirty() && !confirm(`Load "${b.name}"? Your current tune's unsaved changes will be lost.`)) return;
   const units = b.car.units === 'imperial' ? 'imperial' : 'metric';
   state.car = { ...freshCar(units), ...structuredClone(b.car) };
   state.style = b.style;
@@ -610,6 +626,7 @@ function loadBuild(b) {
   state.loadedId = b.id;
   state.meta = { name: b.name, linkedTime: b.linkedTime ?? '', notes: b.notes ?? '' };
   state.highlight.clear();
+  markSaved();
   recompute();
   saveDraft();
   location.hash = 'tune';
@@ -632,7 +649,8 @@ async function deleteBuild(b) {
   if (!confirm(`Delete "${b.name}"? ${edition.text.deleteWarning}`)) return;
   try {
     await storage.remove(b.id);
-    if (state.loadedId === b.id) { state.loadedId = null; saveDraft(); }
+    // The tune on screen was that build: now it isn't saved anywhere.
+    if (state.loadedId === b.id) { state.loadedId = null; state.saved = ''; saveDraft(); }
     await refreshBuilds();
     render();
     toast(`Deleted "${b.name}".`);
@@ -700,7 +718,10 @@ $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#view'
   try {
     const [, matsumi] = await Promise.all([refreshBuilds(), edition.loadMatsumiCars ? edition.loadMatsumiCars().catch(() => noMatsumi) : noMatsumi]);
     state.matsumi = matsumi;
-    if (state.loadedId && !state.builds.some((b) => b.id === state.loadedId)) state.loadedId = null;
+    const open = state.loadedId ? state.builds.find((b) => b.id === state.loadedId) : null;
+    if (state.loadedId && !open) { state.loadedId = null; state.saved = ''; }
+    // A draft from before Tune kept a snapshot: compare with the build it came from, or a fresh tune.
+    if (state.saved === null) state.saved = open ? snapshotOfBuild(open) : freshSnapshot(state.car.units);
     render();
     if (state.storageProblem) toast(state.storageProblem, true);
   } catch (err) {

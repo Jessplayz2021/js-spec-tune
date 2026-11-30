@@ -66,7 +66,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
 - **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 
-Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count.
+Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count. When the tune on screen has changes you haven't saved (any number, the style, a feel tweak), an **UNSAVED** tag shows next to its name, and **New tune** or loading another build asks before throwing those changes away.
 
 | Saved builds | On a phone |
 |---|---|
