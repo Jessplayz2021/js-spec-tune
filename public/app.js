@@ -199,31 +199,34 @@ function renderTune(root) {
   form.addEventListener('input', (e) => onFormInput(form, e));
   form.addEventListener('submit', (e) => e.preventDefault());
 
-  root.addEventListener('click', (e) => {
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'new') newTune();
-    if (act === 'export') openExport(currentBuildForExport());
-    if (act === 'reset-ranges') {
-      state.car.ranges = defaultRanges(state.car.units);
-      fillForm(form);
-      refreshOutput();
-      toast('Slider ranges reset to the defaults.');
-    }
-    if (act === 'undo-feel' && state.feels.length) {
-      state.feels.pop();
-      state.highlight.clear();
-      refreshOutput();
-    }
-    if (act === 'clear-feels' && state.feels.length) {
-      state.feels = [];
-      state.highlight.clear();
-      refreshOutput();
-    }
-  });
-
   renderBias();
   refreshOutput();
 }
+
+// The tune page's buttons. #view outlives every redraw, so this listener is added once, here,
+// not in renderTune: added there, it piled up, and one click on Undo took off several fixes.
+$('#view').addEventListener('click', (e) => {
+  if (currentView() !== 'tune') return;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'new') newTune();
+  if (act === 'export') openExport(currentBuildForExport());
+  if (act === 'reset-ranges') {
+    state.car.ranges = defaultRanges(state.car.units);
+    fillForm($('#car-form'));
+    refreshOutput();
+    toast('Slider ranges reset to the defaults.');
+  }
+  if (act === 'undo-feel' && state.feels.length) {
+    state.feels.pop();
+    state.highlight.clear();
+    refreshOutput();
+  }
+  if (act === 'clear-feels' && state.feels.length) {
+    state.feels = [];
+    state.highlight.clear();
+    refreshOutput();
+  }
+});
 
 function buildRangeTable(el) {
   el.append(h('span', { class: 'rh', text: 'SLIDER' }), h('span', { class: 'rh', text: 'MIN' }), h('span', { class: 'rh', text: 'MAX' }));

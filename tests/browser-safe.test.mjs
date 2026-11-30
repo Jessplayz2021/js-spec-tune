@@ -88,3 +88,15 @@ test('the local server serves every module the local page imports, and nothing m
   // The web-only files are not part of the local app.
   for (const p of ['/edition-web.js', '/lib/storage-browser.mjs', '/lib/garage.mjs']) assert.equal((await fetch(base + p)).status, 404, p);
 });
+
+test('the page adds its long-lived listeners once, never on each redraw', async () => {
+  // #view outlives every redraw: a listener added to it inside a render function piles up, and
+  // one click then runs once per visit to the page (Undo took off several fixes, New asked twice).
+  const app = await fs.readFile(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  for (const name of ['renderTune', 'renderBuilds', 'renderMethod']) {
+    const start = app.indexOf(`function ${name}(`);
+    assert.ok(start >= 0, name);
+    const body = app.slice(start, app.indexOf('\n}', start));
+    assert.doesNotMatch(body, /\broot\.addEventListener\(|\$\('#view'\)\.addEventListener\(/, `${name} adds a listener to #view`);
+  }
+});
