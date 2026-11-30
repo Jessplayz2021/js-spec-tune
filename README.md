@@ -66,13 +66,35 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
 - **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 
-Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count.
+Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count. When the tune on screen has changes you haven't saved (any number, the style, a feel tweak), an **UNSAVED** tag shows next to its name, and **New tune** or loading another build asks before throwing those changes away.
 
 | Saved builds | On a phone |
 |---|---|
 | ![The garage of saved builds](docs/screenshots/saved-builds.png) | ![Tune a car at phone width](docs/screenshots/phone.png) |
 
 The *How it works* page lists every formula ([screenshot](docs/screenshots/how-it-works.png)).
+
+## Open it with a car filled in
+
+Another app (JS SPEC // GARAGE DRAFT, for one) can open Tune with a car already typed in. Add `?car=` with the car as URI-encoded JSON, in the same shape `lib/tune.mjs` takes:
+
+```js
+const car = { name: 'Alfa Romeo Giulia QV', units: 'metric', weight: 1585, frontPct: 54, powerHp: 560,
+  drivetrain: 'RWD', piClass: 'S1', compound: 'semi', aero: 'both', aspiration: 'turbo', tyreWidthF: 255, tyreWidthR: 285 };
+const href = `https://tune.jsspec.uk/?car=${encodeURIComponent(JSON.stringify(car))}#tune`; // or http://127.0.0.1:4181/?car=...
+```
+
+| Field | Needed | Accepts |
+|---|---|---|
+| `weight`, `frontPct`, `powerHp` | yes | numbers (or numeric strings): 400–4,000 kg (880–8,800 lb), 25–75 %, 30–3,000 hp |
+| `drivetrain`, `piClass` | yes | `FWD` `RWD` `AWD`; `D` `C` `B` `A` `S1` `S2` `R` `X` |
+| `name` | no | up to 120 characters |
+| `units` | no | `metric` (default) or `imperial`: what `weight`, `torque` and `ranges` are in |
+| `compound`, `aero`, `aspiration`, `use` | no | the ids in `lib/tune.mjs` (`street` `sport` `semi` `slick` `rally` `drift` `drag`; `both` `front` `rear` `none`; `na` `turbo` `twinturbo` `supercharged` `electric`; `road` `drift` `rally` `drag` `topspeed`). Anything else falls back to the default |
+| `torque`, `tyreWidthF`, `tyreWidthR`, `stockFinal` | no | 20–4,000; 100–450 mm; 1.50–7.00 (default 3.50) |
+| `ranges` | no | `{ "arb": [1, 65], ... }`: any of `springsF` `springsR` `heightF` `heightR` `aeroF` `aeroR` `arb` `rebound` `bump` `final`, as `[min, max]`. Missing ones use the defaults |
+
+The link is treated as untrusted. The JSON is capped at 2,048 characters and checked exactly like typing the car in (`normaliseCar`); unknown fields are dropped. A link that can't be used shows a warning and changes nothing. A good one opens as a fresh tune (JS Spec style, no feel tweaks, not linked to a saved build), then `?car=` is taken out of the address so a reload doesn't open it again. If the tune on screen has unsaved changes, Tune asks first. Nothing is saved until you press **Save build**. It works the same on the website and the local edition.
 
 ## How the numbers are worked out
 
@@ -125,19 +147,25 @@ Every result is rounded to the slider's step and clamped inside its limits. When
 - Backups: `data/backups/`. One is taken before the first change each day, and the newest 30 are kept.
 - `data/`, `config.local.json` and any `*.local.*` file are git-ignored, so your builds and personal settings don't end up on GitHub by accident. Screenshots from browser checks go in `.local-screens/`, which is git-ignored too.
 - Each saved build stores the car inputs, style and feel tweaks, plus a snapshot of the tune. The text export always matches what you saved.
-- **Matsumi:** car names are read from a Matsumi `runs.json` (either an array or `{ runs: [...] }`, using `car`, `class`, `pi` and `drivetrain`). By default Tune looks for `../js-spec-matsumi/data/runs.json`, next to this folder. Point it anywhere else with `config.local.json` or `TUNE_MATSUMI_RUNS`. That file is only ever read. If it's missing, you just type the name.
+- **Matsumi:** car names are read from a Matsumi `runs.json` (either an array or `{ runs: [...] }`, using `car`, `class`, `pi` and `drivetrain`). By default Tune uses the first of these that exists:
+  1. `%APPDATA%\JS Spec Matsumi\runs.json`, where Matsumi 1.1 and later keep the live board (`~/.config/JS Spec Matsumi/runs.json` on a system with no `APPDATA`, the same rule Matsumi uses).
+  2. `../js-spec-matsumi/data/runs.json`, next to this folder, where older versions of Matsumi kept it. Matsumi 1.1 leaves a stale copy here, so the app-data board always wins when both exist.
+
+  Point it anywhere else with `config.local.json` or `TUNE_MATSUMI_RUNS`; either one wins over both defaults. The startup window shows which file it read and why (for example `via Matsumi's app data folder`). That file is only ever read. If there's none, you just type the name.
 
 ## Configuration
 
-Everything works with no configuration. Personal settings go in **`config.local.json`** next to `server.mjs`. It's git-ignored, so it stays on your PC. Copy [`config.example.json`](config.example.json) to start:
+Everything works with no configuration. Personal settings go in **`config.local.json`** next to `server.mjs`. It's git-ignored, so it stays on your PC. Copy [`config.example.json`](config.example.json) to start, and change the path to your own:
 
 ```json
-{ "matsumiRuns": "../js-spec-matsumi/data/runs.json" }
+{ "matsumiRuns": "D:/Racing/JS Spec Matsumi/runs.json" }
 ```
 
 | Key | Default | Purpose |
 |---|---|---|
-| `matsumiRuns` | `../js-spec-matsumi/data/runs.json` | The Matsumi runs file to read car names from (read-only). Relative paths start from the app folder. |
+| `matsumiRuns` | Matsumi's app-data board, then the sibling folder (see [Your data](#your-data)) | The Matsumi runs file to read car names from (read-only). Relative paths start from the app folder. Only set it if your board is somewhere else: once set, Tune stops looking in the default places. |
+
+If an older `config.local.json` still says `../js-spec-matsumi/data/runs.json`, delete that line: with Matsumi 1.1 and later that's a stale copy, and the setting stops Tune finding the live board.
 
 Restart Tune after editing it. Environment variables win over the file:
 
@@ -145,7 +173,7 @@ Restart Tune after editing it. Environment variables win over the file:
 |---|---|---|
 | `PORT` | `4181` | Port |
 | `TUNE_DATA` | `data/builds.json` | Where saved builds live |
-| `TUNE_MATSUMI_RUNS` | `matsumiRuns`, then the sibling folder | The Matsumi runs file to read car names from (read-only) |
+| `TUNE_MATSUMI_RUNS` | `matsumiRuns`, then Matsumi's app-data board, then the sibling folder | The Matsumi runs file to read car names from (read-only) |
 | `TUNE_CONFIG` | `config.local.json` | Where the personal settings file lives |
 | `JSSPEC_REMOTE` | `%USERPROFILE%\.jsspec\remote.json` | Remote-access settings (see below) |
 
@@ -201,6 +229,7 @@ lib/storage-browser.mjs    web edition storage: localStorage (browser)
 lib/store.mjs              JSON file store, atomic writes, daily backups (server)
 lib/matsumi.mjs            read-only Matsumi car list (server)
 lib/settings.mjs           config.local.json and the Matsumi path (server)
+lib/summary.mjs            the counts behind GET /api/summary, for the hub (server)
 lib/remote.mjs             Tailscale remote-access rule, shared by every JS Spec app (server)
 public/                    index.html, app.css, app.js - no framework
 public/edition.js          the local edition: which storage, plus a few sentences
@@ -227,6 +256,7 @@ tests/                     node:test suite
 | `POST /api/builds/:id/duplicate` | Copy a build |
 | `GET /api/builds/:id/export[?download=1]` | The tune as plain text |
 | `GET /api/matsumi/cars` | Cars from the Matsumi board (read-only) |
+| `GET /api/summary` | A few counts for JS SPEC // HUB's live widget (kind `generic`): `{ app: "js-spec-tune", builds: 12, headline: "12 builds · latest: Supra drift (S2 RWD)", items: [{ label: "Builds", value: "12" }, { label: "Cars", value: "9" }, { label: "With a time", value: "4" }, { label: "Latest", value: "30 Nov" }] }`. Read-only: counts and the latest build's name, never notes, times or tune values. Local edition only (the website has no server). |
 
 Every request except `GET` needs the header `x-tune: 1`.
 
