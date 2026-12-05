@@ -78,7 +78,12 @@ const safeName = (s) => String(s).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, 
 export function createServer({ store, matsumiFile = locateMatsumi({ root: ROOT }).file, guardHost = true, remote = REMOTE_OFF }) {
   const server = http.createServer(async (req, res) => {
     try {
+      // IDM #117: only origin-form targets ("/path"). An absolute-form one ("GET http://evil.example/
+      // HTTP/1.1") or "*" names no page of this app's, whatever the Host header says; nor does one
+      // that starts "//" (or "/\"), which a URL parser reads as another host ("//evil.example/api/x").
+      if (typeof req.url !== 'string' || !req.url.startsWith('/') || req.url.startsWith('//')) return send(res, 421, { error: 'Unknown host.' });
       const url = new URL(req.url, 'http://local');
+      if (url.host !== 'local') return send(res, 421, { error: 'Unknown host.' });
       const port = server.address()?.port;
 
       // DNS-rebinding guard: a random website can't pretend to be 127.0.0.1. The one extra name
