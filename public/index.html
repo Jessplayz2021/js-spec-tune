@@ -356,6 +356,20 @@
   </div>
 </dialog>
 
+<dialog class="dialog" id="keys-dialog" aria-labelledby="keys-title">
+  <div class="dialog-head">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <p class="small m-0">They work anywhere on the page, except while you're typing in a box. Ctrl, Alt and Cmd combinations are left alone.</p>
+  <!-- Filled from SHORTCUTS in lib/shortcuts.mjs. -->
+  <ul class="rules keys-list" id="keys-list"></ul>
+  <div class="form-actions">
+    <span class="spacer"></span>
+    <button class="ghost-btn" type="button" data-close>Close</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

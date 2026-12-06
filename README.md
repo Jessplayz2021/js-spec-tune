@@ -65,6 +65,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Track feel:** *Understeer on entry*, *Understeer on exit*, *Oversteer on entry*, *Oversteer on exit*, *Bouncy over bumps*, *Won't put power down* and *Twitchy at high speed*. Each click applies a documented fix on top of the current tune. Changed values light up with their old value, and the log lists every change. You can undo the last fix or clear them all.
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
 - **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
+- **Keyboard shortcuts:** `/` searches your saved builds, `N` starts a new tune (asking first if this one has unsaved changes), `C` copies the tune on screen as text, and `?` lists them. They stay quiet while you're typing in a box, while a dialog is open, and when Ctrl, Alt or Cmd is held.
 
 Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count. When the tune on screen has changes you haven't saved (any number, the style, a feel tweak), an **UNSAVED** tag shows next to its name, and **New tune** or loading another build asks before throwing those changes away.
 
@@ -225,6 +226,7 @@ lib/tune.mjs               the tune maths, styles and feel fixes (browser and se
 lib/builds.mjs             build validation + text export (browser and server)
 lib/garage.mjs             add / update / duplicate / delete rules (browser and server)
 lib/transfer.mjs           export / import files, with the import checks (browser)
+lib/shortcuts.mjs          which key does what, and when keys are left alone (browser)
 lib/storage-api.mjs        local edition storage: talks to server.mjs (browser)
 lib/storage-browser.mjs    web edition storage: localStorage (browser)
 lib/store.mjs              JSON file store, atomic writes, daily backups (server)

@@ -25,7 +25,7 @@ async function listFiles(dir, prefix = '') {
 
 const EXPECTED_FILES = [
   '404.html', 'CNAME', 'app.css', 'app.js', 'apple-touch-icon.png', 'edition.js', 'favicon.svg', 'index.html',
-  'lib/builds.mjs', 'lib/garage.mjs', 'lib/storage-browser.mjs', 'lib/transfer.mjs', 'lib/tune.mjs', 'og-image.png',
+  'lib/builds.mjs', 'lib/garage.mjs', 'lib/shortcuts.mjs', 'lib/storage-browser.mjs', 'lib/transfer.mjs', 'lib/tune.mjs', 'og-image.png',
 ];
 
 test('build: exactly the right files, and nothing private', async (t) => {

@@ -10,6 +10,7 @@ import {
 } from './lib/tune.mjs';
 import { exportText, tuneSnapshot, carFromLink, withoutLinkCar } from './lib/builds.mjs';
 import { MAX_IMPORT_BYTES, importSummary } from './lib/transfer.mjs';
+import { SHORTCUTS, shortcutAction } from './lib/shortcuts.mjs';
 // Local or web edition: where builds are saved, and the few things that differ.
 import { edition } from './edition.js';
 
@@ -517,7 +518,8 @@ function openExport(build) {
   $('#export-dialog').showModal();
 }
 
-$('#export-copy').addEventListener('click', async () => {
+/** Copy the text in the export box. If the browser won't allow it, select it for Ctrl+C instead. */
+async function copyExportText() {
   const text = $('#export-text').textContent;
   try {
     await navigator.clipboard.writeText(text);
@@ -529,7 +531,23 @@ $('#export-copy').addEventListener('click', async () => {
     getSelection().addRange(range);
     toast('Selected. Press Ctrl+C to copy.');
   }
-});
+}
+
+$('#export-copy').addEventListener('click', copyExportText);
+
+/** The C shortcut: the same text as Copy as text, straight to the clipboard. */
+async function copyCurrentTune() {
+  const build = currentBuildForExport();
+  if (!build) { toast('Nothing to copy yet.', true); return; }
+  try {
+    await navigator.clipboard.writeText(exportText(build, { timeLabel: edition.text.timeLabel }));
+    toast('Tune copied as text. Paste it wherever you keep your notes.');
+  } catch {
+    // The browser won't share its clipboard: show the text box instead, with the text selected.
+    openExport(build);
+    copyExportText();
+  }
+}
 
 $('#export-download').addEventListener('click', () => {
   const name = String(exportCurrent?.name ?? 'build').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'build';
@@ -731,6 +749,34 @@ function openCarFromLink() {
   render();
   toast(`Opened "${name}" from a link. Save it to keep it.`);
 }
+
+// ---------- keyboard ----------
+
+// lib/shortcuts.mjs decides what a key asks for (and stays quiet while you type); this does it.
+/** Run `then` on page `view`, going there first if needed (after the hashchange redraw). */
+function onView(view, then) {
+  if (currentView() === view) { then(); return; }
+  window.addEventListener('hashchange', then, { once: true });
+  location.hash = view;
+}
+
+function runShortcut(action) {
+  if (action === 'search') onView('builds', () => $('#build-search')?.focus());
+  // Always through newTune(), so unsaved changes are asked about, never thrown away.
+  if (action === 'new') onView('tune', newTune);
+  if (action === 'copy') copyCurrentTune();
+  if (action === 'help') $('#keys-dialog').showModal();
+}
+
+document.addEventListener('keydown', (e) => {
+  const action = shortcutAction(e, { dialogOpen: !!$('dialog[open]') });
+  if (!action) return;
+  e.preventDefault();
+  runShortcut(action);
+});
+
+// The ? help list comes from the same table the keys use.
+$('#keys-list').append(...SHORTCUTS.map((s) => h('li', {}, h('b', {}, h('kbd', { text: s.show })), h('span', { text: s.label }))));
 
 // ---------- boot ----------
 

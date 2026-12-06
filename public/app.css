@@ -318,6 +318,9 @@ input[type=number]::-webkit-inner-spin-button { opacity: 0.35; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
 .dialog-head h2 { margin: 0; }
 .export-text { font-family: var(--mono); font-size: 12px; line-height: 1.55; background: #101315; border: 1px solid #2c3236; border-radius: 8px; padding: 14px 16px; max-height: 52vh; overflow: auto; margin: 14px 0 0; white-space: pre; color: #e6e1e0; }
+.keys-list { margin-top: 10px; }
+.keys-list li { grid-template-columns: 44px 1fr; align-items: center; }
+kbd { display: inline-block; min-width: 26px; padding: 3px 7px; border: 1px solid #3c3436; border-bottom-width: 2px; border-radius: 6px; background: #141719; font-family: var(--mono); font-size: 12px; text-align: center; color: var(--text); }
 .small { font-size: 12px; }
 .m-0 { margin: 0; }
 .toast { position: fixed; bottom: 20px; right: 24px; color: #ffe3e1; background: #2c1d1e; border: 1px solid #7a4744; border-radius: 9px; padding: 12px 18px; box-shadow: 0 14px 45px #0006; opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity 0.2s, transform 0.2s; z-index: 20; font-size: 12px; max-width: calc(100vw - 48px); }
