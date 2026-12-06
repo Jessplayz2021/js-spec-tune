@@ -29,6 +29,7 @@ const STATIC = {
   '/lib/builds.mjs': ['lib/builds.mjs', JS],
   '/lib/transfer.mjs': ['lib/transfer.mjs', JS],
   '/lib/storage-api.mjs': ['lib/storage-api.mjs', JS],
+  '/lib/shortcuts.mjs': ['lib/shortcuts.mjs', JS],
 };
 
 const SECURITY_HEADERS = {

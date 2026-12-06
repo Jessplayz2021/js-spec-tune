@@ -37,6 +37,7 @@ export const FILES = {
   'lib/garage.mjs': 'lib/garage.mjs',
   'lib/transfer.mjs': 'lib/transfer.mjs',
   'lib/storage-browser.mjs': 'lib/storage-browser.mjs',
+  'lib/shortcuts.mjs': 'lib/shortcuts.mjs',
   'og-image.png': 'site-assets/og-image.png',
   'apple-touch-icon.png': 'site-assets/apple-touch-icon.png',
 };
