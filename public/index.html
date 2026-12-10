@@ -33,6 +33,7 @@
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4m0 0h13l-2 4 2 4H4"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v.01"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.6 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></symbol>
 </svg>
 
 <div class="app-shell">
@@ -44,12 +45,12 @@
     <div class="workspace"><span class="pip"></span><div><strong>JS SPEC BUILD</strong><small>Front grip. Rear problems.</small></div></div>
     <div class="nav-label">GARAGE</div>
     <nav class="nav" aria-label="Primary navigation">
-      <a class="nav-item" href="#tune" data-view="tune"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span>Tune a car</span></a>
-      <a class="nav-item" href="#builds" data-view="builds"><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg><span>Saved builds</span><span class="nav-extra" id="nav-count"></span></a>
+      <a class="nav-item" href="#tune" data-view="tune" title="Tune a car"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span>Tune a car</span></a>
+      <a class="nav-item" href="#builds" data-view="builds" title="Saved builds"><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg><span>Saved builds</span><span class="nav-extra" id="nav-count"></span></a>
     </nav>
     <div class="nav-label nav-label-second">REFERENCE</div>
     <nav class="nav" aria-label="Reference">
-      <a class="nav-item" href="#method" data-view="method"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>How it works</span></a>
+      <a class="nav-item" href="#method" data-view="method" title="How it works"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>How it works</span></a>
     </nav>
     <!-- edition:sidebar -->
     <div class="sidebar-bottom">
@@ -88,6 +89,7 @@
     <div class="head-actions">
       <button class="ghost-btn" type="button" data-act="new"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>New tune</button>
       <button class="ghost-btn" type="button" data-act="export"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy as text</button>
+      <button class="ghost-btn" type="button" data-act="share"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Share link</button>
     </div>
   </div>
 
@@ -222,7 +224,7 @@
     <div>
       <div class="eyebrow">SAVED BUILDS <span class="muted">/</span> <span data-slot="count"></span></div>
       <h1>The <span>garage</span>.</h1>
-      <p>Every build you've saved, newest first. Load one to keep tuning, duplicate it to try a variation, or copy it out as text in the game's menu order.</p>
+      <p>Every build you've saved, newest first. Load one to keep tuning, duplicate it to try a variation, copy it out as text in the game's menu order, or send a mate a link to it.</p>
     </div>
     <div class="builds-tools">
       <label class="search wide"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="build-search" placeholder="Search builds…" aria-label="Search builds" /></label>
@@ -351,6 +353,25 @@
   <div class="form-actions">
     <button class="action-btn" type="button" id="export-copy"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
     <button class="ghost-btn" type="button" id="export-download"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Download .txt</button>
+    <span class="spacer"></span>
+    <button class="ghost-btn" type="button" data-close>Close</button>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="share-dialog" aria-labelledby="share-title" aria-describedby="share-about">
+  <div class="dialog-head">
+    <h2 id="share-title">Share this tune</h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <p class="small m-0" id="share-about">Send this link to a mate. It opens the same car, style and feel tweaks, so they get the same tune. <span data-slot="share-where"></span> Your build name, lap time and notes aren't in it, and nothing is uploaded: the whole tune is in the link.</p>
+  <label class="field share-field">
+    <span>LINK <em id="share-what"></em></span>
+    <input id="share-url" class="mono" type="text" readonly spellcheck="false" />
+  </label>
+  <div class="form-actions">
+    <button class="action-btn" type="button" id="share-copy"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button>
+    <!-- Shown only where the browser can hand the link to another app (most phones). -->
+    <button class="ghost-btn" type="button" id="share-send" hidden><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Send…</button>
     <span class="spacer"></span>
     <button class="ghost-btn" type="button" data-close>Close</button>
   </div>

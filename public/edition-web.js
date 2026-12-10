@@ -14,11 +14,13 @@ export const edition = {
   id: 'web',
   storage: createBrowserStorage(),
   loadMatsumiCars: null,
+  shareBase: null, // links open this site, wherever it's hosted
   text: {
     noMatsumi: 'Type any name.',
     timeField: 'LAP TIME',
     timeLabel: 'Lap time',
     savedTo: 'Saved in',
+    shareWhere: 'It opens this site in their browser: nothing to install, no account.',
     deleteWarning: "This can't be undone. (Export your builds now and then to keep a backup.)",
     unreachable: (message) => `Tune couldn't start: ${message}`,
   },

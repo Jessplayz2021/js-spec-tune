@@ -17,6 +17,7 @@ A tuning calculator for Forza-style racing games. Put in the car's numbers and i
 - Three styles (JS Spec, Balanced, Stable) and seven Track feel fixes you can stack and undo.
 - Metric or imperial, matching the game's setting.
 - A garage of saved builds: load, duplicate, copy out as text or download as `.txt`.
+- **Share link:** send a mate a link that opens your tune (the car, style and feel tweaks) on [tune.jsspec.uk](https://tune.jsspec.uk). Nothing is uploaded: the whole tune is in the link, and your build name, lap time and notes stay out of it.
 - Two editions from one codebase: a **website** (builds in your browser, with Export/Import) and a **local app** (builds in a file on your PC).
 - Optional car-name suggestions from a Matsumi board (read-only, local edition only).
 - Works at phone width and with the keyboard, with optional private remote access over Tailscale.
@@ -55,7 +56,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 | Page | What it does |
 |---|---|
 | **Tune a car** | **Left:** the car (name, weight, front weight %, power, optional torque, drivetrain, PI class, use), the parts (tyre compound, optional tyre widths, adjustable aero, optional aspiration, stock final drive) and the **slider ranges** from the car's tuning screen. **Middle:** the tune in the game's menu order (tyres → gearing → alignment → anti-roll bars → springs → damping → aero → brakes → differential). Each value shows a "try" window, where it sits on the slider, and why it's set that way. **Right:** the style picker, with an explanation of its bias, and the Track feel buttons. |
-| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked time (Matsumi time locally, lap time on the website). Load, duplicate, copy out as text, or delete. On the website, **Export builds** and **Import builds** are here too. |
+| **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked time (Matsumi time locally, lap time on the website). Load, duplicate, copy out as text, share a link, or delete. A search that finds nothing has a **Clear search** button. On the website, **Export builds** and **Import builds** are here too. |
 | **How it works** | The formulas, the style biases and what every Track feel button changes. |
 
 ![Track feel: two fixes applied, changed values listed with their old and new numbers](docs/screenshots/track-feel.png)
@@ -64,6 +65,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Units:** one toggle switches between kg · bar · kgf/mm · cm · kgf and lb · psi · lb/in · in · lb, matching the game's setting. Switching converts the numbers you've already typed.
 - **Track feel:** *Understeer on entry*, *Understeer on exit*, *Oversteer on entry*, *Oversteer on exit*, *Bouncy over bumps*, *Won't put power down* and *Twitchy at high speed*. Each click applies a documented fix on top of the current tune. Changed values light up with their old value, and the log lists every change. You can undo the last fix or clear them all.
 - **Copy as text:** a plain-text sheet in menu order, ready to read off while you set the sliders in game. You can copy it or download it as `.txt`.
+- **Share link:** on the tune page (the tune on screen, saved or not) and on every saved build (**Link**). It shows a link you can copy, or on a phone hand straight to another app with **Send…**. Whoever opens it gets the same car, style and feel tweaks, so the same tune, as a fresh unsaved tune of their own. The link holds the car's numbers (its name included), the style and the feel tweaks in order, never your build's name, linked time or notes. The website's links open the website; the local edition's links open https://tune.jsspec.uk too, because `127.0.0.1` only works on your own PC. Making one never sends anything anywhere. See [Open it with a car filled in](#open-it-with-a-car-filled-in) for the format.
 - **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 - **Keyboard shortcuts:** `/` searches your saved builds, `N` starts a new tune (asking first if this one has unsaved changes), `C` copies the tune on screen as text, and `?` lists them. They stay quiet while you're typing in a box, while a dialog is open, and when Ctrl, Alt or Cmd is held.
 
@@ -95,7 +97,16 @@ const href = `https://tune.jsspec.uk/?car=${encodeURIComponent(JSON.stringify(ca
 | `torque`, `tyreWidthF`, `tyreWidthR`, `stockFinal` | no | 20–4,000; 100–450 mm; 1.50–7.00 (default 3.50) |
 | `ranges` | no | `{ "arb": [1, 65], ... }`: any of `springsF` `springsR` `heightF` `heightR` `aeroF` `aeroR` `arb` `rebound` `bump` `final`, as `[min, max]`. Missing ones use the defaults |
 
-The link is treated as untrusted. The JSON is capped at 2,048 characters and checked exactly like typing the car in (`normaliseCar`); unknown fields are dropped. A link that can't be used shows a warning and changes nothing. A good one opens as a fresh tune (JS Spec style, no feel tweaks, not linked to a saved build), then `?car=` is taken out of the address so a reload doesn't open it again. If the tune on screen has unsaved changes, Tune asks first. Nothing is saved until you press **Save build**. It works the same on the website and the local edition.
+Two more optional parameters, next to `car` rather than inside it, carry the rest of a tune. **Share link** writes them; another app can too:
+
+| Parameter | Accepts |
+|---|---|
+| `style` | `js` (default), `balanced` or `stable` |
+| `feels` | feel tweak ids, comma-separated, in the order they were applied (repeats allowed, 40 at most): `entry-understeer` `exit-understeer` `entry-oversteer` `exit-oversteer` `bumpy` `traction` `high-speed` |
+
+For example, `https://tune.jsspec.uk/?car=...&style=stable&feels=entry-understeer,bumpy#tune`.
+
+The link is treated as untrusted. The JSON is capped at 2,048 characters and checked exactly like typing the car in (`normaliseCar`); unknown fields are dropped. A link that can't be used shows a warning and changes nothing. An unknown style or feel tweak is refused the same way. A good one opens as a fresh tune (JS Spec style and no feel tweaks unless the link says otherwise, not linked to a saved build), then `?car=`, `style` and `feels` are taken out of the address so a reload doesn't open it again. If the tune on screen has unsaved changes, Tune asks first. Nothing is saved until you press **Save build**. It works the same on the website and the local edition.
 
 ## How the numbers are worked out
 
@@ -223,7 +234,7 @@ The page only uses relative URLs and a `'self'` Content-Security-Policy, so it w
 ```text
 server.mjs                 HTTP server + JSON API (local edition)
 lib/tune.mjs               the tune maths, styles and feel fixes (browser and server)
-lib/builds.mjs             build validation + text export (browser and server)
+lib/builds.mjs             build validation, text export, ?car= links + Share link (browser and server)
 lib/garage.mjs             add / update / duplicate / delete rules (browser and server)
 lib/transfer.mjs           export / import files, with the import checks (browser)
 lib/shortcuts.mjs          which key does what, and when keys are left alone (browser)

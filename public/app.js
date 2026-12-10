@@ -8,7 +8,7 @@ import {
   CLASSES, COMPOUNDS, USES, ASPIRATIONS, AERO_OPTIONS, STYLES, FEELS, UNITS, RANGE_KEYS, CAR_DEFAULTS, TO_IMPERIAL,
   defaultRanges, convertRanges, tuneFor, formatValue,
 } from './lib/tune.mjs';
-import { exportText, tuneSnapshot, carFromLink, withoutLinkCar } from './lib/builds.mjs';
+import { exportText, tuneSnapshot, carFromLink, withoutLinkCar, shareLink } from './lib/builds.mjs';
 import { MAX_IMPORT_BYTES, importSummary } from './lib/transfer.mjs';
 import { SHORTCUTS, shortcutAction } from './lib/shortcuts.mjs';
 // Local or web edition: where builds are saved, and the few things that differ.
@@ -225,6 +225,7 @@ $('#view').addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'new') newTune();
   if (act === 'export') openExport(currentBuildForExport());
+  if (act === 'share') openShare({ name: currentBuildName(), car: state.car, style: state.style, feels: state.feels });
   if (act === 'reset-ranges') {
     state.car.ranges = defaultRanges(state.car.units);
     fillForm($('#car-form'));
@@ -376,11 +377,13 @@ function renderBias() {
   if (!el) return;
   const s = STYLES.find((x) => x.id === state.style);
   const [first, ...rest] = s.tagline.split('. ');
-  el.replaceChildren(
+  // Only real nodes: replaceChildren() would show a null as the word "null" (Balanced and Stable
+  // have no limits line).
+  el.replaceChildren(...[
     h('div', {}, h('blockquote', {}, rest.length ? [`${first}. `, h('span', { text: rest.join('. ') })] : h('span', { text: s.tagline })), h('p', { text: s.blurb })),
     h('ul', {}, s.changes.map((c) => h('li', { text: c }))),
     s.limits ? h('p', { class: 'limits', text: s.limits }) : null,
-  );
+  ].filter(Boolean));
 }
 
 function refreshOutput({ recomputed = false } = {}) {
@@ -554,6 +557,48 @@ $('#export-download').addEventListener('click', () => {
   downloadFile(`tune-${name}.txt`, $('#export-text').textContent, 'text/plain;charset=utf-8');
 });
 
+// ---------- share a tune as a link ----------
+
+/** "Alfa Romeo Giulia QV · Stable + 2 feel tweaks": what a link carries, in words. */
+function shareSummary({ car, style, feels = [] }) {
+  const n = feels.length;
+  return `${String(car?.name ?? '').trim() || 'Untitled car'} · ${label(STYLES, style)}${n ? ` + ${n} feel tweak${n === 1 ? '' : 's'}` : ''}`;
+}
+
+/**
+ * Show a link that opens this tune (the tune on screen, or a saved build) for someone else.
+ * The link is made in the page from lib/builds.mjs shareLink(): nothing is uploaded.
+ */
+function openShare(build) {
+  const { url, error } = shareLink(edition.shareBase ?? location.href, build);
+  if (error) { toast(error, true); return; }
+  $('#share-url').value = url;
+  $('#share-what').textContent = shareSummary(build);
+  $('#share-send').hidden = typeof navigator.share !== 'function';
+  $('#share-dialog').showModal();
+  $('#share-url').select();
+}
+
+$('#share-copy').addEventListener('click', async () => {
+  const input = $('#share-url');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    toast('Link copied. Send it to whoever you like.');
+  } catch {
+    input.focus();
+    input.select();
+    toast('Selected. Press Ctrl+C to copy.');
+  }
+});
+
+$('#share-send').addEventListener('click', async () => {
+  try {
+    await navigator.share({ title: 'JS SPEC // TUNE', text: `A tune for the ${$('#share-what').textContent}`, url: $('#share-url').value });
+  } catch (err) {
+    if (err?.name !== 'AbortError') toast("Couldn't hand the link to another app. Copy it instead.", true);
+  }
+});
+
 for (const dlg of $$('dialog')) {
   dlg.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]') || e.target === dlg) dlg.close();
@@ -593,13 +638,24 @@ function fillBuilds() {
     .filter((b) => !q || `${b.name} ${b.car?.name} ${b.car?.piClass} ${b.car?.drivetrain} ${b.linkedTime} ${b.notes} ${label(STYLES, b.style)}`.toLowerCase().includes(q))
     .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   if (!rows.length) {
+    const searching = state.builds.length > 0;
     list.replaceChildren(h('div', { class: 'panel empty' },
-      h('strong', { text: state.builds.length ? 'Nothing matches that search' : 'No saved builds yet' }),
-      state.builds.length ? 'Try another word.' : 'Tune a car, then hit Save build. It lands here.',
-      state.builds.length ? null : h('div', {}, h('a', { class: 'action-btn', href: '#tune' }, icon('sliders'), 'Tune a car'))));
+      h('strong', { text: searching ? `Nothing matches "${state.buildsQ.trim()}"` : 'No saved builds yet' }),
+      searching ? 'Try another word, or clear the search to see every build.' : 'Tune a car, then hit Save build. It lands here.',
+      searching
+        ? h('div', {}, h('button', { class: 'ghost-btn', type: 'button', 'data-act': 'clear-search', onclick: clearBuildSearch }, icon('x'), 'Clear search'))
+        : h('div', {}, h('a', { class: 'action-btn', href: '#tune' }, icon('sliders'), 'Tune a car'))));
     return;
   }
   list.replaceChildren(...rows.map(buildCard));
+}
+
+/** Clear search: every build shows again, and keyboard focus goes back to the search box. */
+function clearBuildSearch() {
+  state.buildsQ = '';
+  const search = $('#build-search');
+  if (search) { search.value = ''; search.focus(); }
+  fillBuilds();
 }
 
 function buildCard(b) {
@@ -630,6 +686,7 @@ function buildCard(b) {
       h('button', { class: 'action-btn', type: 'button', onclick: () => loadBuild(b), 'aria-label': `Load ${name}` }, icon('open'), 'Load'),
       h('button', { class: 'ghost-btn', type: 'button', onclick: () => duplicateBuild(b), 'aria-label': `Duplicate ${name}` }, icon('dup'), 'Duplicate'),
       h('button', { class: 'ghost-btn', type: 'button', onclick: () => openExport(b), 'aria-label': `Export ${name} as text` }, icon('copy'), 'Text'),
+      h('button', { class: 'ghost-btn', type: 'button', onclick: () => openShare(b), 'aria-label': `Share a link to ${name}` }, icon('link'), 'Link'),
       h('span', { class: 'grow' }),
       h('button', { class: 'icon-btn', type: 'button', onclick: () => deleteBuild(b), 'aria-label': `Delete ${name}`, title: 'Delete' }, icon('trash'))),
     h('div', { class: 'build-foot', text: `Updated ${updated}` }));
@@ -725,8 +782,9 @@ function renderMethod(root) {
 
 /**
  * Another app (JS SPEC // GARAGE DRAFT) can open Tune with a car filled in:
- * ?car=<URI-encoded JSON>#tune. Read once at startup, then taken out of the address so a reload
- * or a bookmark doesn't open it again. Asks first if the tune on screen has unsaved changes.
+ * ?car=<URI-encoded JSON>#tune. A Share link adds the style and feel tweaks (&style=&feels=).
+ * Read once at startup, then taken out of the address so a reload or a bookmark doesn't open it
+ * again. Asks first if the tune on screen has unsaved changes.
  */
 function openCarFromLink() {
   const found = carFromLink(location.search);
@@ -740,14 +798,14 @@ function openCarFromLink() {
     return;
   }
   state.car = { ...freshCar(found.car.units), ...found.car };
-  state.style = 'js';
-  state.feels = [];
+  state.style = found.style;
+  state.feels = [...found.feels];
   state.loadedId = null;
   state.meta = freshMeta();
   state.highlight.clear();
   markSaved(); // opening it isn't a change of yours; editing it is
   render();
-  toast(`Opened "${name}" from a link. Save it to keep it.`);
+  toast(`Opened ${shareSummary(found)} from a link. Save it to keep it.`);
 }
 
 // ---------- keyboard ----------
@@ -782,6 +840,7 @@ $('#keys-list').append(...SHORTCUTS.map((s) => h('li', {}, h('b', {}, h('kbd', {
 
 // The save box is not a template, so its one edition-specific label is set once here.
 $('[data-slot="time-field"]').textContent = edition.text.timeField;
+$('[data-slot="share-where"]').textContent = edition.text.shareWhere;
 
 // The skip link jumps to the page content without changing the #hash (which picks the page).
 $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#view').focus(); });
