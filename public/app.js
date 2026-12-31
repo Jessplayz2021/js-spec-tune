@@ -22,6 +22,19 @@ const DRAFT_KEY = 'js-spec-tune:draft';
 const freshCar = (units = 'metric') => ({ ...CAR_DEFAULTS, units, weight: units === 'imperial' ? 3086 : 1400, ranges: defaultRanges(units) });
 const freshMeta = () => ({ name: '', linkedTime: '', notes: '' });
 
+const DRAWERS_KEY = 'js-spec-tune:drawers';
+/** Which drawers were open last time. The first visit starts with the first one open. */
+function loadDrawers() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(DRAWERS_KEY) ?? 'null');
+    if (Array.isArray(ids)) return new Set(ids.filter((id) => typeof id === 'string'));
+  } catch { /* storage blocked or a bad value: start fresh */ }
+  return new Set(['tyres']);
+}
+function saveDrawers() {
+  try { localStorage.setItem(DRAWERS_KEY, JSON.stringify([...state.drawers])); } catch { /* fine */ }
+}
+
 const state = {
   car: freshCar(),
   style: 'js',
@@ -31,6 +44,8 @@ const state = {
   saved: null, // tuneSnapshot() of the tune as last loaded or saved; '' when it isn't saved anywhere
   result: null,
   error: null,
+  carOpen: false, // the car's form is showing (true) or just its summary
+  drawers: loadDrawers(), // ids of the open drawers, remembered in this browser
   highlight: new Map(), // key -> previous value text, for the latest feel fix
   builds: [],
   where: '', // where the builds are saved, in words
@@ -40,9 +55,9 @@ const state = {
 };
 
 const VIEWS = {
-  tune: { title: 'TUNE A CAR', render: renderTune },
-  builds: { title: 'SAVED BUILDS', render: renderBuilds },
-  method: { title: 'HOW IT WORKS', render: renderMethod },
+  tune: { title: 'Tune a car', render: renderTune },
+  builds: { title: 'Saved builds', render: renderBuilds },
+  method: { title: 'How it works', render: renderMethod },
 };
 
 // ---------- helpers ----------
@@ -144,7 +159,7 @@ function currentBuildName() {
 }
 
 function updateChrome() {
-  $('#nav-count').textContent = String(state.builds.length).padStart(2, '0');
+  $('#nav-count').textContent = String(state.builds.length);
   const top = $('#top-summary');
   top.replaceChildren();
   const c = state.result?.car;
@@ -167,8 +182,7 @@ function render() {
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  $('#crumb').textContent = VIEWS[view].title;
-  document.title = `${VIEWS[view].title[0]}${VIEWS[view].title.slice(1).toLowerCase()} · JS SPEC // TUNE`;
+  document.title = `${VIEWS[view].title} · JS SPEC // TUNE`;
   VIEWS[view].render($('#view'));
   updateChrome();
 }
@@ -211,6 +225,7 @@ function renderTune(root) {
   });
 
   fillForm(form);
+  showCarForm(state.carOpen || !state.car.name);
   form.addEventListener('input', (e) => onFormInput(form, e));
   form.addEventListener('submit', (e) => e.preventDefault());
 
@@ -223,6 +238,10 @@ function renderTune(root) {
 $('#view').addEventListener('click', (e) => {
   if (currentView() !== 'tune') return;
   const act = e.target.closest('[data-act]')?.dataset.act;
+  const front = e.target.closest('[data-drawer]');
+  if (front) toggleDrawer(front.dataset.drawer);
+  if (act === 'drawers') toggleAllDrawers();
+  if (act === 'car') { showCarForm($('#car-form').hidden); if (state.carOpen) $('#f-name').focus(); }
   if (act === 'new') newTune();
   if (act === 'export') openExport(currentBuildForExport());
   if (act === 'share') openShare({ name: currentBuildName(), car: state.car, style: state.style, feels: state.feels });
@@ -244,8 +263,44 @@ $('#view').addEventListener('click', (e) => {
   }
 });
 
+/** Show the car's form, or just its summary. */
+function showCarForm(open) {
+  state.carOpen = open;
+  $('#car-form').hidden = !open;
+  $('#car-card').classList.toggle('editing', open); // the form shows the same numbers
+  const btn = $('.car-toggle');
+  btn.textContent = open ? 'Done' : 'Change the car';
+  btn.setAttribute('aria-expanded', String(open));
+}
+
+// ---------- the drawers ----------
+
+/** Open or shut drawers in place, without redrawing them, so they slide. */
+function syncDrawers() {
+  for (const el of $$('.drawer')) {
+    const open = state.drawers.has(el.dataset.section);
+    el.classList.toggle('open', open);
+    $('.front', el).setAttribute('aria-expanded', String(open));
+    $('.foam-wrap', el).inert = !open;
+  }
+  const all = $('[data-act="drawers"]');
+  if (all) all.textContent = allOpen() ? 'Shut all' : 'Open all';
+}
+const sectionIds = () => state.result?.tune.sections.map((x) => x.id) ?? [];
+const allOpen = () => sectionIds().every((id) => state.drawers.has(id));
+function toggleDrawer(id) {
+  if (state.drawers.has(id)) state.drawers.delete(id); else state.drawers.add(id);
+  saveDrawers();
+  syncDrawers();
+}
+function toggleAllDrawers() {
+  state.drawers = new Set(allOpen() ? [] : sectionIds());
+  saveDrawers();
+  syncDrawers();
+}
+
 function buildRangeTable(el) {
-  el.append(h('span', { class: 'rh', text: 'SLIDER' }), h('span', { class: 'rh', text: 'MIN' }), h('span', { class: 'rh', text: 'MAX' }));
+  el.append(h('span', { class: 'rh', text: 'Slider' }), h('span', { class: 'rh', text: 'Min' }), h('span', { class: 'rh', text: 'Max' }));
   for (const r of RANGE_KEYS) {
     const id = `r-${r.key}`;
     el.append(
@@ -285,7 +340,7 @@ function fillForm(form) {
   }
   updateUnitLabels(form);
   const loaded = $('[data-slot="loaded"]');
-  if (loaded) loaded.textContent = state.loadedId ? `EDITING "${currentBuildName().toUpperCase()}"` : 'NEW TUNE';
+  if (loaded) loaded.textContent = state.loadedId ? `Editing "${currentBuildName()}"` : 'New tune';
 }
 
 function updateUnitLabels(form) {
@@ -357,6 +412,7 @@ function newTune() {
   state.loadedId = null;
   state.meta = freshMeta();
   state.highlight.clear();
+  state.carOpen = true;
   markSaved();
   render();
   $('#f-name')?.focus();
@@ -367,6 +423,9 @@ function applyFeelClick(id) {
   state.feels.push(id);
   recompute();
   const entry = state.result.log.at(-1);
+  // A fix opens the drawers it changed, so you see what moved.
+  for (const s of state.result.tune.sections) if (entry.changes.some((c) => s.keys.includes(c.key))) state.drawers.add(s.id);
+  saveDrawers();
   state.highlight = new Map(entry.changes.map((c) => [c.key, state.result.tune.items[c.key] ? formatValue(state.result.tune.items[c.key], c.from) : '']));
   refreshOutput({ recomputed: true });
   toast(entry.changes.length ? `${entry.label}: ${entry.changes.length} change${entry.changes.length === 1 ? '' : 's'}.` : `${entry.label}: everything is already at its limit.`);
@@ -395,29 +454,47 @@ function refreshOutput({ recomputed = false } = {}) {
   err.replaceChildren();
   if (state.error) err.append(h('div', { class: 'form-error' }, icon('alert'), h('span', { text: `${state.error} The tune below is from the last valid numbers.` })));
   $('#sections').classList.toggle('dim', !!state.error);
+  if (state.error && $('#car-form').hidden) showCarForm(true); // what needs fixing is in there
   if (!state.result) return;
   const { car, tune, log } = state.result;
 
-  // Summary strip
+  // The car, at a glance
   const u = UNITS[car.units];
+  const drives = { FWD: 'Front wheels', RWD: 'Rear wheels', AWD: 'All four' };
+  const fact = (name, value) => [h('dt', { text: name }), h('dd', { text: value })];
   $('#summary').replaceChildren(
-    h('strong', { text: car.name || 'Untitled car' }),
-    h('span', { class: 'class-chip', text: car.piClass }),
-    h('span', { class: 'tag', text: car.drivetrain }),
-    h('span', { class: 'tag hot', text: label(STYLES, state.style) }),
-    h('span', { class: 'stat' }, h('b', { text: `${car.weight.toLocaleString('en-GB')}` }), u.weight),
-    h('span', { class: 'stat' }, h('b', { text: `${car.frontPct}%` }), 'front'),
-    h('span', { class: 'stat' }, h('b', { text: String(tune.meta.pw) }), 'hp/tonne'),
-    h('span', { class: 'stat', text: label(USES, car.use) }),
-  );
+    h('h1', { text: car.name || 'Your car' }),
+    h('dl', { class: 'car-facts' },
+      fact('Weight', `${car.weight.toLocaleString('en-GB')} ${u.weight}`),
+      fact('On the front', `${car.frontPct}%`),
+      fact('Power', `${car.powerHp.toLocaleString('en-GB')} hp`),
+      fact('Power to weight', `${tune.meta.pw} hp/tonne`),
+      fact('Drives', drives[car.drivetrain] ?? car.drivetrain),
+      fact('Class', car.piClass),
+      fact('For', label(USES, car.use)),
+      fact('Style', label(STYLES, state.style))));
 
   // Sections, in the game's menu order
-  const subs = { tyres: 'cold pressures', gearing: 'relative to stock', alignment: '+ toe-out / − toe-in', arb: 'roll stiffness', springs: 'rate & ride height', damping: 'rebound > bump', aero: 'downforce', brakes: 'balance % front', diff: car.drivetrain === 'AWD' ? 'centre % rear' : `${car.drivetrain} diff` };
-  $('#sections').replaceChildren(...tune.sections.map((s, i) => h('section', { class: 'panel tune-card', 'aria-labelledby': `sec-${s.id}` },
-    h('header', {}, h('span', { class: 'num', text: String(i + 1).padStart(2, '0') }), h('h3', { id: `sec-${s.id}`, text: s.title }), h('small', { text: subs[s.id] })),
-    s.keys.map((k) => tuneRow(tune.items[k])),
-    s.id === 'gearing' ? h('ol', { class: 'guide', 'aria-label': 'Spreading the gears' }, tune.gearing.map((g) => h('li', { text: g }))) : null,
-  )));
+  const subs = { tyres: 'Cold pressures.', gearing: 'Relative to the stock final drive.', alignment: 'Toe: + is out, − is in.', arb: 'Roll stiffness.', springs: 'Spring rate and ride height.', damping: 'Rebound is always stiffer than bump.', aero: 'Downforce.', brakes: 'Balance is the share on the front.', diff: car.drivetrain === 'AWD' ? 'Centre is the share to the rear.' : `${car.drivetrain} differential.` };
+  const focused = document.activeElement?.dataset?.drawer;
+  $('#sections').replaceChildren(...tune.sections.map((s) => {
+    const items = s.keys.map((k) => tune.items[k]);
+    const set = items.filter((it) => !it.na);
+    const changed = s.keys.filter((k) => state.highlight.has(k)).length;
+    return h('section', { class: 'drawer', 'data-section': s.id, 'aria-labelledby': `sec-${s.id}` },
+      h('h3', { class: 'front-wrap' }, h('button', { class: 'front', type: 'button', 'data-drawer': s.id, 'aria-controls': `foam-${s.id}` },
+        h('span', { class: 'front-name', id: `sec-${s.id}`, text: s.title }),
+        h('span', { class: 'handle', 'aria-hidden': 'true' }),
+        changed ? h('span', { class: 'front-changed', text: `${changed} changed` }) : null,
+        h('span', { class: 'front-values', text: set.length ? `${set.slice(0, 2).map((it) => formatValue(it)).join(', ')}${set.length > 2 ? `, +${set.length - 2}` : ''}` : 'Nothing to set' }),
+        h('span', { class: 'chev', 'aria-hidden': 'true' }))),
+      h('div', { class: 'foam-wrap', id: `foam-${s.id}` }, h('div', { class: 'foam' },
+        h('p', { class: 'foam-note', text: subs[s.id] }),
+        h('div', { class: 'slots' }, items.map(tuneRow)),
+        s.id === 'gearing' ? h('ol', { class: 'guide', 'aria-label': 'Spreading the gears' }, tune.gearing.map((g) => h('li', { text: g }))) : null)));
+  }));
+  syncDrawers();
+  if (focused) $(`[data-drawer="${focused}"]`)?.focus({ preventScroll: true });
 
   // Feel log + counts
   $$('[data-count]').forEach((el) => {
@@ -427,14 +504,14 @@ function refreshOutput({ recomputed = false } = {}) {
   $('[data-act="undo-feel"]').disabled = !state.feels.length;
   $('[data-act="clear-feels"]').disabled = !state.feels.length;
   $('#feel-log').replaceChildren(...log.map((entry, i) => h('div', { class: `log-entry${i === log.length - 1 ? ' latest' : ''}` },
-    h('header', {}, h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }), entry.label, h('span', { class: 'muted', text: entry.changes.length ? `${entry.changes.length} change${entry.changes.length === 1 ? '' : 's'}` : 'no change' })),
+    h('header', {}, h('span', { class: 'n', text: String(i + 1) }), entry.label, h('span', { class: 'muted', text: entry.changes.length ? `${entry.changes.length} change${entry.changes.length === 1 ? '' : 's'}` : 'no change' })),
     h('p', { class: 'fix', text: FEELS.find((f) => f.id === entry.id)?.fix ?? '' }),
     entry.changes.length ? h('ul', { class: 'change-list' }, entry.changes.map((c) => h('li', {}, `${c.label} `, h('b', { text: c.text })))) : null,
     entry.notes.length ? h('p', { class: 'note', text: entry.notes.join(' ') }) : null,
   )).reverse());
 
   // Notes
-  $('#notes').replaceChildren(h('span', { class: 'panel-kicker', text: 'NOTES' }), h('ul', {}, tune.notes.map((n) => h('li', {}, icon('flag'), h('span', { text: n })))));
+  $('#notes').replaceChildren(h('h2', { text: 'Notes' }), h('ul', {}, tune.notes.map((n) => h('li', {}, icon('flag'), h('span', { text: n })))));
 }
 
 function tuneRow(it) {
@@ -617,7 +694,7 @@ async function refreshBuilds() {
 
 function renderBuilds(root) {
   root.replaceChildren(fromTemplate('tpl-builds'));
-  $('[data-slot="count"]', root).textContent = `${state.builds.length} BUILD${state.builds.length === 1 ? '' : 'S'}`;
+  $('[data-slot="count"]', root).textContent = String(state.builds.length);
   $('[data-slot="saved-to"]', root).textContent = edition.text.savedTo;
   $('#data-file', root).textContent = state.where;
   if (state.storageProblem) {
@@ -672,14 +749,14 @@ function buildCard(b) {
     h('div', { class: 'build-tags' },
       h('span', { class: 'tag', text: c.drivetrain }),
       h('span', { class: 'tag', text: label(USES, c.use) }),
-      h('span', { class: 'tag hot', text: label(STYLES, b.style) }),
+      h('span', { class: 'tag', text: label(STYLES, b.style) }),
       b.feels?.length ? h('span', { class: 'tag', text: `${b.feels.length} feel tweak${b.feels.length === 1 ? '' : 's'}` }) : null,
       b.id === state.loadedId ? h('span', { class: 'tag hot', text: 'Open now' }) : null),
     h('div', { class: 'build-stats' },
-      h('div', {}, h('span', { text: 'ARB F/R' }), h('b', { text: `${val('arb.front')} / ${val('arb.rear')}` })),
-      h('div', {}, h('span', { text: 'FINAL' }), h('b', { text: val('gearing.final') })),
-      h('div', {}, h('span', { text: 'ACCEL' }), h('b', { text: val(accel) })),
-      h('div', {}, h('span', { text: 'TYRES F' }), h('b', { text: val('tyres.front') }))),
+      h('div', {}, h('span', { text: 'Anti-roll F/R' }), h('b', { text: `${val('arb.front')} / ${val('arb.rear')}` })),
+      h('div', {}, h('span', { text: 'Final drive' }), h('b', { text: val('gearing.final') })),
+      h('div', {}, h('span', { text: 'Diff accel' }), h('b', { text: val(accel) })),
+      h('div', {}, h('span', { text: 'Front tyres' }), h('b', { text: val('tyres.front') }))),
     b.linkedTime ? h('div', { class: 'build-time' }, icon('clock'), edition.text.timeLabel, h('b', { text: b.linkedTime })) : null,
     b.notes ? h('p', { class: 'build-notes', text: b.notes }) : null,
     h('div', { class: 'build-actions' },
@@ -700,6 +777,7 @@ function loadBuild(b) {
   state.feels = [...(b.feels ?? [])];
   state.loadedId = b.id;
   state.meta = { name: b.name, linkedTime: b.linkedTime ?? '', notes: b.notes ?? '' };
+  state.carOpen = false;
   state.highlight.clear();
   markSaved();
   recompute();
@@ -800,6 +878,7 @@ function openCarFromLink() {
   state.car = { ...freshCar(found.car.units), ...found.car };
   state.style = found.style;
   state.feels = [...found.feels];
+  state.carOpen = false;
   state.loadedId = null;
   state.meta = freshMeta();
   state.highlight.clear();
