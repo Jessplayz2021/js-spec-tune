@@ -40,7 +40,7 @@ test('build: exactly the right files, and nothing private', async (t) => {
   // The web edition's storage, not the server's.
   assert.equal(await read(out, 'edition.js'), await fs.readFile(path.join(ROOT, 'public', 'edition-web.js'), 'utf8'));
   // Nothing that only makes sense (or is only safe) on your PC.
-  for (const f of files.filter((n) => !/\.(png|woff2)$|^fonts\/LICENCE\.txt$/.test(n))) {
+  for (const f of files.filter((n) => !/\.(png|woff2)$/.test(n))) {
     const text = await read(out, f);
     assert.doesNotMatch(text, /[A-Z]:\\Users\\|\/Users\/|\/home\//i, `${f}: no local paths`);
     assert.doesNotMatch(text, /ts\.net|tailscale/i, `${f}: no tailnet details`);
