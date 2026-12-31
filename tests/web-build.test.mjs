@@ -24,7 +24,8 @@ async function listFiles(dir, prefix = '') {
 }
 
 const EXPECTED_FILES = [
-  '404.html', 'CNAME', 'app.css', 'app.js', 'apple-touch-icon.png', 'edition.js', 'favicon.svg', 'index.html',
+  '404.html', 'CNAME', 'app.css', 'app.js', 'apple-touch-icon.png', 'edition.js', 'favicon.svg',
+  'fonts/LICENCE.txt', 'fonts/archivo-narrow-500.woff2', 'fonts/archivo-narrow-600.woff2', 'fonts/archivo-narrow-700.woff2', 'index.html',
   'lib/builds.mjs', 'lib/garage.mjs', 'lib/shortcuts.mjs', 'lib/storage-browser.mjs', 'lib/transfer.mjs', 'lib/tune.mjs', 'og-image.png',
 ];
 
@@ -39,7 +40,7 @@ test('build: exactly the right files, and nothing private', async (t) => {
   // The web edition's storage, not the server's.
   assert.equal(await read(out, 'edition.js'), await fs.readFile(path.join(ROOT, 'public', 'edition-web.js'), 'utf8'));
   // Nothing that only makes sense (or is only safe) on your PC.
-  for (const f of files.filter((n) => !n.endsWith('.png'))) {
+  for (const f of files.filter((n) => !/\.(png|woff2)$|^fonts\/LICENCE\.txt$/.test(n))) {
     const text = await read(out, f);
     assert.doesNotMatch(text, /[A-Z]:\\Users\\|\/Users\/|\/home\//i, `${f}: no local paths`);
     assert.doesNotMatch(text, /ts\.net|tailscale/i, `${f}: no tailnet details`);
@@ -66,6 +67,7 @@ test('build: index.html has the CSP first, no inline code, and relative paths', 
   assert.match(CSP, /default-src 'none'/);
   assert.match(CSP, /script-src 'self'(;|$)/);
   assert.match(CSP, /style-src 'self'(;|$)/);
+  assert.match(CSP, /font-src 'self'(;|$)/);
   assert.match(CSP, /connect-src 'none'/);
   assert.match(CSP, /base-uri 'none'/);
   assert.doesNotMatch(CSP, /unsafe-|frame-ancestors|report-uri|sandbox|\*/);

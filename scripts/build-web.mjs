@@ -24,7 +24,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_SITE_URL = 'https://tune.jsspec.uk/';
 export const REPO_URL = 'https://github.com/Jessplayz2021/js-spec-tune';
 const DESCRIPTION = "Free starting tunes for Forza-style racing games. Put in your car's numbers and get every setting in menu order, with a range to try and the reason behind it. Runs in your browser: no account, no tracking.";
-const IMAGE_ALT = "JS SPEC // TUNE: a car's numbers on the left, its starting tune in the game's menu order in the middle, and the style picker on the right.";
+const IMAGE_ALT = "JS SPEC // TUNE: a car's numbers on the left, and its starting tune in the drawers of a grey tool chest, with the open drawer in orange.";
 
 /** Every file on the website: site path -> source path in this repo (plus index.html, 404.html, CNAME). */
 export const FILES = {
@@ -38,6 +38,10 @@ export const FILES = {
   'lib/transfer.mjs': 'lib/transfer.mjs',
   'lib/storage-browser.mjs': 'lib/storage-browser.mjs',
   'lib/shortcuts.mjs': 'lib/shortcuts.mjs',
+  'fonts/archivo-narrow-500.woff2': 'public/fonts/archivo-narrow-500.woff2',
+  'fonts/archivo-narrow-600.woff2': 'public/fonts/archivo-narrow-600.woff2',
+  'fonts/archivo-narrow-700.woff2': 'public/fonts/archivo-narrow-700.woff2',
+  'fonts/LICENCE.txt': 'public/fonts/LICENCE.txt',
   'og-image.png': 'site-assets/og-image.png',
   'apple-touch-icon.png': 'site-assets/apple-touch-icon.png',
 };
@@ -55,6 +59,7 @@ export const CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self'",
+  "font-src 'self'",
   "connect-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

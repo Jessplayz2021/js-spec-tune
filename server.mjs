@@ -24,6 +24,9 @@ const STATIC = {
   '/app.css': ['public/app.css', 'text/css; charset=utf-8'],
   '/app.js': ['public/app.js', JS],
   '/favicon.svg': ['public/favicon.svg', 'image/svg+xml'],
+  '/fonts/archivo-narrow-500.woff2': ['public/fonts/archivo-narrow-500.woff2', 'font/woff2'],
+  '/fonts/archivo-narrow-600.woff2': ['public/fonts/archivo-narrow-600.woff2', 'font/woff2'],
+  '/fonts/archivo-narrow-700.woff2': ['public/fonts/archivo-narrow-700.woff2', 'font/woff2'],
   '/edition.js': ['public/edition.js', JS], // the local edition: builds are saved through this server
   '/lib/tune.mjs': ['lib/tune.mjs', JS],
   '/lib/builds.mjs': ['lib/builds.mjs', JS],

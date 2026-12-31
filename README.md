@@ -8,7 +8,7 @@ A tuning calculator for Forza-style racing games. Put in the car's numbers and i
 
 **These are starting points, not answers.** The numbers come from well-known community rules of thumb. They get you to a sensible base quickly. Then you drive it and refine it on track.
 
-![Tune a car: the car and its parts on the left, the tune in menu order in the middle, style and Track feel on the right](docs/screenshots/tune.png)
+![Tune a car: the car on the left with its style and Track feel, and the tune in the drawers of a tool chest on the right](docs/screenshots/tune.png)
 
 ## Features
 
@@ -55,7 +55,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 
 | Page | What it does |
 |---|---|
-| **Tune a car** | **Left:** the car (name, weight, front weight %, power, optional torque, drivetrain, PI class, use), the parts (tyre compound, optional tyre widths, adjustable aero, optional aspiration, stock final drive) and the **slider ranges** from the car's tuning screen. **Middle:** the tune in the game's menu order (tyres → gearing → alignment → anti-roll bars → springs → damping → aero → brakes → differential). Each value shows a "try" window, where it sits on the slider, and why it's set that way. **Right:** the style picker, with an explanation of its bias, and the Track feel buttons. |
+| **Tune a car** | **Left:** the car, shown as a short summary until you press **Change the car** (name, weight, front weight %, power, optional torque, drivetrain, PI class, use), the parts (tyre compound, optional tyre widths, adjustable aero, optional aspiration, stock final drive) and the **slider ranges** from the car's tuning screen. Below it, the style picker, with an explanation of its bias, and the Track feel buttons. **Right:** the tune, in the drawers of a tool chest, in the game's menu order (tyres → gearing → alignment → anti-roll bars → springs → damping → aero → brakes → differential). Each value shows a "try" window, where it sits on the slider, and why it's set that way. Each drawer shows its main numbers on the front and slides open for the rest; **Open all** opens the lot, and a Track feel fix opens the drawers it changed. |
 | **Saved builds** | Every saved build with its key numbers, style, feel tweaks and linked time (Matsumi time locally, lap time on the website). Load, duplicate, copy out as text, share a link, or delete. A search that finds nothing has a **Clear search** button. On the website, **Export builds** and **Import builds** are here too. |
 | **How it works** | The formulas, the style biases and what every Track feel button changes. |
 
@@ -69,7 +69,7 @@ The calculator is the same in both: the same page, the same `lib/tune.mjs` maths
 - **Save build:** saves a build with a name, an optional linked time (e.g. `2:19.990`; a Matsumi time in the local edition, a lap time on the website) and notes. Builds you load can be updated in place or saved as a new build.
 - **Keyboard shortcuts:** `/` searches your saved builds, `N` starts a new tune (asking first if this one has unsaved changes), `C` copies the tune on screen as text, and `?` lists them. They stay quiet while you're typing in a box, while a dialog is open, and when Ctrl, Alt or Cmd is held.
 
-Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count. When the tune on screen has changes you haven't saved (any number, the style, a feel tweak), an **UNSAVED** tag shows next to its name, and **New tune** or loading another build asks before throwing those changes away.
+Your unsaved tune is kept in the browser between reloads. That's a convenience only: saved builds are what count. When the tune on screen has changes you haven't saved (any number, the style, a feel tweak), an **Unsaved** tag shows next to its name, and **New tune** or loading another build asks before throwing those changes away.
 
 | Saved builds | On a phone |
 |---|---|

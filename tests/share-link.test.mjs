@@ -147,11 +147,11 @@ test('editions: the local app\'s links open the public site; the website\'s open
   for (const src of [localSrc, webSrc]) assert.match(src, /shareWhere: /);
 });
 
-test('polish: phone-width nav keeps its names, and an empty search can be cleared', async () => {
-  const [css, app] = await Promise.all([read('public/app.css'), read('public/app.js')]);
-  const phone = css.slice(css.indexOf('@media (max-width: 800px)'), css.indexOf('@media (max-width: 560px)'));
-  assert.doesNotMatch(phone, /\.nav-item span[^{]*\{[^}]*display:\s*none/, 'display: none would leave the icon-only links with no name');
-  assert.match(phone, /\.nav-item span \{[^}]*clip-path: inset\(50%\)/, 'visually hidden instead');
+test('polish: the nav keeps its names at every width, and an empty search can be cleared', async () => {
+  const [css, app, html] = await Promise.all([read('public/app.css'), read('public/app.js'), read('public/index.html')]);
+  const links = [...html.matchAll(/<a class="nav-item"[^>]*>([^<]*)/g)].map((m) => m[1].trim());
+  assert.deepEqual(links, ['Tune a car', 'Saved builds', 'How it works'], 'every link is named in words, never by an icon alone');
+  assert.doesNotMatch(css, /\.nav(?:-item)?\b[^{}]*\{[^}]*(?:display:\s*none|visibility:\s*hidden|clip-path|font-size:\s*0)/, 'and nothing hides the words on a phone');
   assert.match(app, /'data-act': 'clear-search', onclick: clearBuildSearch/);
   const fn = app.slice(app.indexOf('function clearBuildSearch('), app.indexOf('\n}', app.indexOf('function clearBuildSearch(')));
   assert.match(fn, /state\.buildsQ = ''/);
